@@ -30,12 +30,13 @@ footer{text-align:center;padding:34px 20px;background:#fff;color:#68716d}.policy
 <style id="lg-physical-categories-style">
 .physical-preview>div{padding:24px 18px}.physical-preview .lg-category-search{display:block;width:100%;max-width:520px;margin:18px auto 10px;padding:12px 15px;border:1px solid #bdcec4;border-radius:12px;font:inherit;color:#17201c;background:#fff}.lg-category-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}.lg-category-grid button,.lg-all-categories{font:inherit;cursor:pointer;border:1px solid #dce8e1;border-radius:14px;padding:12px;background:#f5f9f6;color:#17352a;min-height:46px}.lg-category-grid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:105px;font-weight:700;line-height:1.5}.lg-category-grid button span{font-size:27px}.lg-category-grid button[aria-pressed=true],.lg-all-categories[aria-pressed=true]{border-color:#087849;background:#e7f7ee;box-shadow:0 0 0 1px #087849}.lg-category-grid button:focus-visible,.lg-all-categories:focus-visible,.lg-category-search:focus-visible{outline:3px solid #087849;outline-offset:2px}.lg-physical-empty{background:#f5f7f6;border:1px dashed #c8d9ce;border-radius:14px;padding:18px;margin-top:16px}.lg-physical-empty h3{font-size:18px;margin:0 0 6px}.physical-preview .lg-caption{font-size:13px;margin-top:10px;color:#52665b}@media(max-width:650px){.lg-category-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.physical-preview>div{padding:20px 12px}.lg-category-grid button{font-size:14px;min-height:98px}}
 </style>
+<style id="lg-digital-filter-style">.lg-digital-filter{display:flex;gap:10px;flex-wrap:wrap;max-width:1000px;margin:0 auto 22px;direction:rtl}.lg-digital-filter input,.lg-digital-filter select{min-width:150px;flex:1;padding:12px;border:1px solid #bdcec4;border-radius:12px;background:white;color:#17201c;font:inherit}.lg-digital-results{text-align:center;color:#52665b;margin:0 0 18px;font-size:14px}#book [hidden]{display:none!important}</style>
 </head>
 <body>
 <header><div class="logo">Local <span>Growth</span></div><a class="navlink" href="#market-sections">الأقسام | Sections</a></header><div class="market-preview" id="market-sections" lang="ar" dir="rtl"><h2>Local Growth | أقسام الموقع</h2><nav class="market-preview-nav" aria-label="أقسام الموقع"><a href="#book" data-market-section="digital" aria-current="true"><strong>📘 المنتجات الرقمية</strong><small>Digital Products · موارد مجانية</small></a><a href="#physical-preview" data-market-section="physical"><strong>📦 المنتجات المادية</strong><small>Physical Products · مشروع قيد التطوير</small></a></nav></div>
 <section id="book" data-market-panel="digital">
 <div class="section-title"><h1>Learning Resources &amp; Teacher Tools</h1><p>Lebanese curriculum math workbooks and a practical digital notebook for teachers.</p></div>
-<div class="cards"><div class="card">
+<div class="lg-digital-filter" lang="ar"><input type="search" id="lg-digital-search" placeholder="ابحث عن منتج رقمي…" aria-label="البحث عن منتج رقمي"><select id="lg-digital-category" aria-label="تصنيف المنتجات الرقمية"><option value="">كل التصنيفات</option><option>تعليم</option><option>أدوات</option><option>ألعاب</option></select></div><p id="lg-digital-results" class="lg-digital-results" lang="ar" dir="rtl" aria-live="polite"></p><div class="cards"><div class="card" data-digital-category="تعليم">
 <div class="book-cover"><img src="/grade6_math_cover.jpg" alt="غلاف مراجعة الرياضيات للصف السادس، من إعداد مستقل على المنهج اللبناني"><div class="cover-caption" dir="rtl"><span class="cover-kicker">مراجعة الرياضيات</span><h3>الصف السادس</h3><p>المنهج اللبناني • شرح وتدريبات</p></div></div>
 <span class="badge">ملف PDF مجاني • FREE PDF</span>
 <h2>مفاتيح الرياضيات — الصف السادس</h2>
@@ -45,7 +46,7 @@ footer{text-align:center;padding:34px 20px;background:#fff;color:#68716d}.policy
 <a class="btn" href="/math-grade6.html">التفاصيل</a>
 <a class="btn secondary" href="/math_grade6_review.pdf" download>تنزيل PDF المجاني</a>
 <div class="small">No payment required • لا يلزم الدفع.</div>
-</div><div class="card">
+</div><div class="card" data-digital-category="تعليم">
 <div class="book-cover"><img src="/grade7_math_cover.jpg" alt="Grade 7 mathematics workbook cover, original art for Lebanese curriculum review"><div class="cover-caption"><span class="cover-kicker">LEBANESE CURRICULUM REVIEW</span><h3>MATHEMATICS</h3><p>Grade 7 • Lessons &amp; Practice</p></div></div>
 <span class="badge">FREE PDF DOWNLOAD</span>
 <h2>Grade 7 Mathematics Review Pack</h2>
@@ -55,7 +56,7 @@ footer{text-align:center;padding:34px 20px;background:#fff;color:#68716d}.policy
 <a class="btn" href="/math-grade7.html">View details</a>
 <a class="btn secondary" href="/grade7_math_review_en.pdf" download>Download free PDF</a>
 <div class="small">No payment required.</div>
-</div><div class="card">
+</div><div class="card" data-digital-category="أدوات">
 <img class="product-image" src="/teacher-desk-cover.jpg" alt="معلمة تستخدم دفتر الأستاذ الذكي لمتابعة الطلاب والحضور والعلامات">
 <span class="badge">أداة للمعلمين • TEACHER TOOL</span>
 <h2>دفتر الأستاذ الذكي</h2>
@@ -64,7 +65,7 @@ footer{text-align:center;padding:34px 20px;background:#fff;color:#68716d}.policy
 <div class="price">FREE • مجاني</div>
 <a class="btn" href="/teacher-desk.html">جرّب الأداة مجانًا</a>
 <div class="small">لا يلزم تسجيل دخول، ولا تُرسل البيانات تلقائيًا.</div>
-</div><div class="card" dir="rtl">
+</div><div class="card" data-digital-category="ألعاب" dir="rtl">
 <img class="product-image" src="/a_realistic_high_quality_cozy_indoor_photo_style.png" alt="مين فينا؟ لعبة أسئلة وتحديات للجلسات مع الأصدقاء" loading="lazy">
 <span class="badge">لعبة تفاعلية مجانية • FREE</span>
 <h2>مين فينا؟ 👀</h2>
@@ -86,4 +87,5 @@ footer{text-align:center;padding:34px 20px;background:#fff;color:#68716d}.policy
 <script>document.addEventListener('click',function(e){var a=e.target.closest?e.target.closest('a[href*="wa.me/"]'):null;if(a&&typeof fbq==='function'){fbq('track','Lead',{content_name:'Free Grade 7 Math Review'});}});</script>
 <script id="market-section-switcher">(function(){var tabs=document.querySelectorAll('#market-sections a[data-market-section]'),digital=document.querySelectorAll('[data-market-panel="digital"]'),physical=document.getElementById('physical-preview');function show(kind){var isPhysical=kind==='physical';digital.forEach(function(panel){panel.hidden=isPhysical;});physical.hidden=!isPhysical;tabs.forEach(function(tab){if(tab.dataset.marketSection===kind){tab.setAttribute('aria-current','true');}else{tab.removeAttribute('aria-current');}});}function fromHash(){show(location.hash==='#physical-preview'?'physical':'digital');}tabs.forEach(function(tab){tab.addEventListener('click',function(e){if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey||e.button!==0)return;e.preventDefault();var kind=tab.dataset.marketSection;var hash=kind==='physical'?'#physical-preview':'#book';if(location.hash!==hash){history.pushState(null,'',hash);}show(kind);});});window.addEventListener('hashchange',fromHash);window.addEventListener('popstate',fromHash);fromHash();})();</script>
 <script id="lg-category-preview">(function(){var panel=document.getElementById('physical-preview'),search=document.getElementById('lg-category-search'),grid=document.getElementById('lg-category-grid'),buttons=Array.from(panel.querySelectorAll('[data-lg-category]')),title=document.getElementById('lg-category-title'),noResults=document.getElementById('lg-category-no-results');function pick(button){buttons.forEach(function(b){b.setAttribute('aria-pressed',String(b===button));});title.textContent=button.dataset.lgCategory==='all'?'كل المنتجات المادية':button.querySelector('strong').textContent;}buttons.forEach(function(button){button.addEventListener('click',function(){if(button.dataset.lgCategory==='all'){search.value='';filter();}pick(button);});});function normalize(s){return s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').trim();}function filter(){var query=normalize(search.value),count=0;Array.from(grid.querySelectorAll('button')).forEach(function(b){b.hidden=!normalize(b.textContent).includes(query);if(!b.hidden)count++;if(b.hidden&&b.getAttribute('aria-pressed')==='true')pick(buttons[0]);});noResults.hidden=count!==0;}search.addEventListener('input',filter);})();</script>
+<script id="lg-digital-filter">(function(){var search=document.getElementById('lg-digital-search'),category=document.getElementById('lg-digital-category'),cards=Array.from(document.querySelectorAll('#book .cards .card')),result=document.getElementById('lg-digital-results');function norm(s){return s.toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').trim();}function apply(){var q=norm(search.value),cat=category.value,count=0;cards.forEach(function(card){card.hidden=!(norm(card.textContent).includes(q)&&(!cat||card.dataset.digitalCategory===cat));if(!card.hidden)count++;});result.textContent=count?'عدد النتائج: '+count:'لا توجد منتجات مطابقة للبحث.';}search.addEventListener('input',apply);category.addEventListener('change',apply);apply();})();</script>
 </body></html>
