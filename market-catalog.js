@@ -5,6 +5,7 @@ window.LG_MARKET = {
   salesEnabled: false,
   physicalEnabled: false,
   whatsapp: "96171226625",
+  categories: {digital:["تعليم","أدوات","ألعاب","أعمال وتسويق","كتب إلكترونية","قوالب وتصاميم"],physical:["الإلكترونيات والإكسسوارات","المنزل والمطبخ","الهدايا والمناسبات","الجمال والعناية الشخصية","الأزياء والإكسسوارات","الأطفال والألعاب","الرياضة واللياقة","المكتب والقرطاسية"]},
   products: [
     {id:"math6",type:"digital",category:"تعليم",name:"مفاتيح الرياضيات — الصف السادس",description:"مراجعة المنهج اللبناني باللغة العربية، شرح وتدريبات وإجابات.",search:"Grade 6 math PDF",priceCents:0,active:true,inStock:true,image:"/grade6_math_cover.jpg",details:"/math-grade6.html",freeLink:"/math_grade6_review.pdf",freeLabel:"تنزيل PDF"},
     {id:"math7",type:"digital",category:"تعليم",name:"Grade 7 Mathematics Review Pack",description:"مراجعة الرياضيات باللغة الإنجليزية للصف السابع.",search:"رياضيات صف سابع",priceCents:0,active:true,inStock:true,image:"/grade7_math_cover.jpg",details:"/math-grade7.html",freeLink:"/grade7_math_review_en.pdf",freeLabel:"تنزيل PDF"},
