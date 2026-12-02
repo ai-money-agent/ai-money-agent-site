@@ -1,0 +1,22 @@
+name: Market development checks
+on:
+  push:
+    branches: [local-growth-market-v1]
+    paths: ['market-app/**', '.github/workflows/market-checks.yml']
+  pull_request:
+    paths: ['market-app/**', '.github/workflows/market-checks.yml']
+permissions:
+  contents: read
+jobs:
+  php-check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: PHP runtime
+        run: php -v && php -m | grep -i pdo_sqlite
+      - name: Lint
+        run: |
+          for file in market-app/*.php; do php -l "$file" || exit 1; done
+      - name: Database smoke tests
+        run: php market-app/test-db.php
