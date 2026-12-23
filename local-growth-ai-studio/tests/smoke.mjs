@@ -181,7 +181,9 @@ try {
   for(const [field,max] of [['contactName',100],['openingAr',400],['openingEn',400]]){
     assert.equal((await post(leadsPath,{...lead,[field]:'x'.repeat(max+1)})).status,422);
   }
-  const changedLead={...lead,contactName:'Demo',openingAr:'طلبكم',openingEn:'Your request',campaign:'بيروت',notes:'متابعة',source:'https://example.org/',followUp:'2027-01-01T09:30:00.000Z',email:'test@example.org',stage:'meeting'};
+  assert.equal((await post(leadsPath,{...lead,offerOrigin:'invalid'})).status,400);
+  assert.equal((await (await get(leadsPath)).json()).leads[0].offerOrigin,'');
+  const changedLead={...lead,offerOrigin:'difference',contactName:'Demo',openingAr:'طلبكم',openingEn:'Your request',campaign:'بيروت',notes:'متابعة',source:'https://example.org/',followUp:'2027-01-01T09:30:00.000Z',email:'test@example.org',stage:'meeting'};
   assert.deepEqual((await (await post(leadsPath,changedLead)).json()).leads,[changedLead]);
   assert.equal((await getAs(leadsPath,secondCookie)).status,404);
   assert.equal((await postAs(leadsPath,lead,secondCookie)).status,404);

@@ -347,6 +347,7 @@
         <div id="leadArea" class="prospects" hidden>
           <article class="panel campaignOverview">
             <label>ملخص الحملة<select id="campaignFilter"><option value="">كل الحملات</option></select></label>
+            <label>مصدر العرض · Offer source<select id="originFilter"></select></label>
             <details id="offerReport">
               <summary>مقارنة العروض · Compare offers</summary>
               <p>حسب العرض والمرحلة الحاليين في الحملة، قبل تصفية السجل. · Current offers and stages before list filters.</p>
@@ -391,6 +392,8 @@
             <small id="ideaPreview" dir="auto" aria-live="polite"></small>
             <button type="button" id="applyIdea" disabled>استخدام الاقتراح · Use idea</button>
             <small>راجع صحة الاقتراح قبل اعتماد العرض. Review before use.</small>
+            <input type="hidden" name="offerOrigin" value="">
+            <small id="originInfo" role="status"></small>
             <label>العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
             <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="won">تم البيع</option><option value="closed">مغلق</option></select></label>
             <label>موعد المتابعة بتوقيت جهازك<input type="datetime-local" name="followUp"></label>

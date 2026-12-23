@@ -1000,6 +1000,7 @@ function clearLeads(){
   stageFilter='';
   $('campaignFilter').replaceChildren(new Option('كل الحملات',''));
   selectedOffer=null;
+  $('originFilter').value='';
   $('offerRows').replaceChildren();
   $('offerReport').open=false;
   $('resetOffer').hidden=true;
@@ -1014,18 +1015,34 @@ function clearLeads(){
   leadForm.reset();
   $('leadResult').textContent='';
 }
+const originLabels={
+  difference:'فرص التميّز · Differentiation',angle:'زوايا البيع · Selling angles',
+  ad:'الإعلانات · Ads',product:'المنتجات · Products',project:'اسم المشروع · Project name',
+  manual:'نص يدوي · Manual',unknown:'غير محدد · Unknown'
+};
+$('originFilter').replaceChildren(new Option('كل المصادر · All sources',''),
+  ...Object.entries(originLabels).map(([key,label])=>new Option(label,key)));
+$('originFilter').onchange=()=>{selectedOffer=null;renderCampaign();};
+function setOrigin(key){
+  leadFields.offerOrigin.value=key;
+  $('originInfo').textContent='مصدر العرض · '+originLabels[key||'unknown'];
+}
+leadFields.offer.oninput=()=>setOrigin('manual');
 function refreshOfferIdeas(){
   const picker=$('offerIdeas');
   picker.replaceChildren(new Option('اختر اقتراحاً · Select an idea',''));
-  const seen=new Set();
-  function group(label,values){
+  let total=0;
+  function group(key,values){
+    const seen=new Set();
     const section=document.createElement('optgroup');
-    section.label=label;
+    section.label=originLabels[key];
+    section.dataset.origin=key;
     for(const raw of Array.isArray(values)?values:[]){
       if(typeof raw!=='string')continue;
       const value=raw.trim();
       if(!value || seen.has(value))continue;
       seen.add(value);
+      total++;
       section.append(new Option(value.length>55?value.slice(0,52)+'…':value,value));
     }
     if(section.children.length)picker.append(section);
@@ -1033,13 +1050,13 @@ function refreshOfferIdeas(){
   const dashboard=state.dashboard;
   if(dashboard?.activeProject?.id===state.activeProjectId){
     const research=dashboard.research?.payload;
-    group('فرص التميّز · Differentiation',research?.differentiationOpportunities);
-    group('زوايا البيع · Selling angles',research?.sellingAngles);
-    group('الإعلانات · Ads',(dashboard.outputs||[]).filter(o=>o.type==='ad-pack')
+    group('difference',research?.differentiationOpportunities);
+    group('angle',research?.sellingAngles);
+    group('ad',(dashboard.outputs||[]).filter(o=>o.type==='ad-pack')
       .flatMap(o=>o.payload?.variants||[]).map(v=>v?.headline));
-    group('المنتجات · Products',(dashboard.products||[]).map(p=>p.name));
+    group('product',(dashboard.products||[]).map(p=>p.name));
   }
-  picker.disabled=!seen.size;
+  picker.disabled=!total;
   picker.onchange();
 }
 $('offerIdeas').onchange=()=>{
@@ -1054,6 +1071,7 @@ $('applyIdea').onclick=()=>{
   if(leadFields.offer.value && leadFields.offer.value!==value &&
      !confirm('استبدال العرض الحالي؟ Replace current offer?'))return;
   leadFields.offer.value=value;
+  setOrigin($('offerIdeas').selectedOptions[0].parentElement.dataset.origin);
   $('leadResult').textContent='راجع العرض وأعد إعداد المسودة · Review offer and regenerate draft';
   leadFields.offer.focus();
 };
@@ -1065,6 +1083,7 @@ function editLead(row){
   const headline=state.dashboard?.outputs?.find(o=>o.type==='ad-pack')?.payload?.variants?.[0]?.headline;
   leadFields.offer.value=String(headline||state.products?.[0]?.name||activeProject()?.name||'').slice(0,500);
   if(row) for(const key of ['company','email','offer','stage','draft','notes','source','campaign','contactName','openingAr','openingEn']) leadFields[key].value=row[key];
+  setOrigin(row?row.offerOrigin||'':headline?'ad':state.products?.[0]?.name?'product':'project');
   if(!row)leadFields.campaign.value=$('campaignFilter').value;
   if(row?.followUp){
     const date=new Date(row.followUp);
@@ -1114,6 +1133,7 @@ async function loadLeads(record){
       button.dataset.stage=row.stage;
       button.dataset.campaign=row.campaign;
       button.dataset.offer=row.offer;
+      button.dataset.origin=row.offerOrigin||'unknown';
       if(row.campaign)button.textContent+=' · '+row.campaign;
       if(row.followUp && !['closed','won'].includes(row.stage)){
         button.dataset.follow=row.followUp;
@@ -1210,7 +1230,9 @@ $('resetOffer').onclick=()=>{selectedOffer=null;renderCampaign();};
 function renderCampaign(){
   stageFilter='';
   const campaign=$('campaignFilter').value;
-  const all=Array.from($('leadList').children).filter(b=>!campaign||b.dataset.campaign===campaign);
+  const origin=$('originFilter').value;
+  const all=Array.from($('leadList').children).filter(b=>
+    (!campaign||b.dataset.campaign===campaign)&&(!origin||b.dataset.origin===origin));
   compareOffers(all);
   const rows=all.filter(b=>selectedOffer===null||b.dataset.offer===selectedOffer);
   const options=[new Option('الكل',''),...leadFields.stage.options];
@@ -1238,7 +1260,8 @@ function filterLeads(){
       !Number.isFinite(time)?'none':time<=now?'due':time<tomorrow?'today':'future';
     const due=bucket==='due';
     button.classList.toggle('overdue',due);
-    button.hidden=(selectedOffer!==null&&button.dataset.offer!==selectedOffer)||(campaign&&button.dataset.campaign!==campaign)||(stageFilter&&button.dataset.stage!==stageFilter)||
+    button.hidden=($('originFilter').value && button.dataset.origin!==$('originFilter').value)||
+      (selectedOffer!==null&&button.dataset.offer!==selectedOffer)||(campaign&&button.dataset.campaign!==campaign)||(stageFilter&&button.dataset.stage!==stageFilter)||
       (filter&&filter!==bucket)||!button.textContent.toLowerCase().includes(term);
     if(!button.hidden)count++;
   }
