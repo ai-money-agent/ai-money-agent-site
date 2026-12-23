@@ -337,6 +337,26 @@ async function api(req, res, url) {
     if (result.available) workspace.saveOutput(v2Account,project.id,'market-search-evidence',`Market sources: ${productName}`,result);
     return json(res,200,{ok:true,search:result});
   }
+  if (url.pathname === '/api/v2/leads' && ['GET','POST'].includes(req.method)) {
+    const {id} = projectOrFail(url.searchParams.get('projectId'));
+    workspace.db.exec(`CREATE TABLE IF NOT EXISTS studio_leads (
+      account TEXT, project TEXT, email TEXT, company TEXT, offer TEXT,
+      draft TEXT, stage TEXT, updated INTEGER, PRIMARY KEY(account,project,email))`);
+    if (req.method === 'POST') {
+      const body = await readBody(req);
+      const email = text(body.email,254,'Email').toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw failure('Invalid email.',400);
+      if (!['new','interested','meeting','closed'].includes(body.stage)) throw failure('Invalid stage.',400);
+      workspace.db.prepare(`INSERT INTO studio_leads VALUES(?,?,?,?,?,?,?,?)
+        ON CONFLICT(account,project,email) DO UPDATE SET company=excluded.company,
+        offer=excluded.offer,draft=excluded.draft,stage=excluded.stage,updated=excluded.updated`)
+        .run(v2Account,id,email,text(body.company,120,'Company'),text(body.offer,500,'Offer'),
+          text(body.draft,4000,'Draft',0),body.stage,Date.now());
+    }
+    const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage FROM studio_leads
+      WHERE account=? AND project=? ORDER BY updated DESC,email`).all(v2Account,id);
+    return json(res,200,{ok:true,leads});
+  }
   if (req.method === 'GET' && url.pathname === '/api/v2/projects') {
     return json(res,200,{ok:true,projects:workspace.listProjects(v2Account)});
   }

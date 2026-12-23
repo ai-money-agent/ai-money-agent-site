@@ -50,7 +50,8 @@
         <button class="nav-item" data-view="design"><span>✧</span>Design Studio</button>
         <button class="nav-item" data-view="reels"><span>▶</span>Reel Generator</button>
         <button class="nav-item" data-view="brand"><span>◇</span>Brand Profile</button>
-        <button class="nav-item" data-view="saved"><span>☰</span>Saved Projects</button>
+        <button class="nav-item" data-view="leads"><span>◎</span> العملاء المحتملون</button>
+    <button class="nav-item" data-view="saved"><span>☰</span>Saved Projects</button>
       </nav>
       <div class="safety">
         <strong>Approval gate</strong>
@@ -340,6 +341,33 @@
         <div id="brandResult" class="card output-card"><div class="placeholder"><strong>No brand profile yet.</strong><p>Generate one after creating a product.</p></div></div>
       </section>
 
+      <section class="view" data-view-panel="leads" dir="rtl">
+        <h2>العملاء المحتملون</h2>
+        <p id="leadNote" role="status"></p>
+        <div id="leadArea" class="prospects" hidden>
+          <article class="panel">
+            <h3>البحث عن شركات</h3>
+            <form id="leadSearch">
+              <label>النشاط والمنطقة<input name="q" required placeholder="مثلاً محلات الورد في بيروت"></label>
+              <button>بحث في Google ↗</button>
+            </form>
+            <h3>سجل المشروع</h3>
+            <div id="leadList"></div>
+          </article>
+          <form id="leadForm" class="panel">
+            <h3>بيانات العميل</h3>
+            <label>الشركة<input name="company" maxlength="120" required></label>
+            <label>البريد الإلكتروني<input name="email" dir="ltr" type="email" maxlength="254" required></label>
+            <label>العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
+            <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="closed">مغلق</option></select></label>
+            <div><button type="button" id="draftAr">إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
+            <label>مسودة قابلة للتعديل · لا إرسال تلقائي<textarea name="draft" rows="6" dir="auto" maxlength="4000"></textarea></label>
+            <small>الحفظ بنفس البريد يحدّث السجل الموجود.</small>
+            <div><button class="primary">حفظ العميل</button> <button type="button" id="newLead">عميل جديد</button></div>
+            <output id="leadResult"></output>
+          </form>
+        </div>
+      </section>
       <section class="view" data-view-panel="saved">
         <div class="section-head">
           <div><span class="kicker">SAVED PROJECTS</span><h1>Your business memory.</h1><p>Projects, products, research and creative packs stay attached to the project.</p></div>
@@ -377,6 +405,7 @@
     <button type="button" data-view="design">✧ <span>Design Studio</span></button>
     <button type="button" data-view="reels">▶ <span>Reel Generator</span></button>
     <button type="button" data-view="brand">◇ <span>Brand Profile</span></button>
+    <button type="button" data-view="leads"><span>◎</span> العملاء المحتملون</button>
     <button type="button" data-view="saved">☰ <span>Saved Projects</span></button>
     <button type="button" data-view="business">↗ <span>Launch Planner</span></button>
   </div>

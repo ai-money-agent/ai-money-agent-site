@@ -39,10 +39,11 @@ function showView(name) {
   document.querySelectorAll('[data-view-panel]').forEach(el=>el.classList.toggle('active',el.dataset.viewPanel===name));
   document.querySelectorAll('[data-view]').forEach(el=>el.classList.toggle('active',el.dataset.view===name));
   const moreToggle=$('mobileMoreToggle'),moreMenu=$('mobileMoreMenu');
-  moreToggle?.classList.toggle('active',['reels','brand','saved','business'].includes(name));
+  moreToggle?.classList.toggle('active',['reels','brand','leads','saved','business'].includes(name));
   if(moreMenu)moreMenu.classList.add('hidden');
   moreToggle?.setAttribute('aria-expanded','false');
   window.scrollTo({top:0,behavior:'smooth'});
+  if (name==='leads') loadLeads();
   if (name==='partner') loadPartner();
 }
 document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>showView(btn.dataset.view)));
@@ -286,6 +287,7 @@ async function loadWorkspace(showLoading=true) {
     }catch{}
   }
   profileChips(state.dashboard.activeProject);
+  if(state.currentView==='leads') loadLeads();
   renderIdeas();
   if(state.analysis)renderAnalysis(state.analysis);else $('analysisPanel').classList.add('hidden');
   renderDashboard(); renderPartnerContext(); syncProductSelectors(); renderSaved(); renderSavedVideos(state.dashboard.outputs||[]); renderExistingProduct(); const savedListing=(state.dashboard.outputs||[]).find(item=>item.type==='sales-listing'); if(savedListing)renderSalesListing(savedListing.payload); renderBrand(state.dashboard.brand); renderFactoryAssets(); window.dispatchEvent(new CustomEvent('localgrowth:design-context',{detail:{project:state.dashboard.activeProject,dashboard:state.dashboard}}));
@@ -959,9 +961,79 @@ $('signOutButton').addEventListener('click',async()=>{
     $('studioApp').classList.add('hidden');
     $('loginPanel').classList.remove('hidden');
     state.activeProjectId=null;
+    clearLeads();
     notice('You are signed out.','success');
   }catch(err){notice(err.message,'error');}
 });
 boot();
 
 
+
+const leadForm=$('leadForm'), leadFields=leadForm.elements;
+let leadRevision=0, leadProject=null;
+function clearLeads(){
+  leadRevision++;
+  leadProject=null;
+  $('leadArea').hidden=true;
+  $('leadList').replaceChildren();
+  $('leadSearch').reset();
+  $('leadNote').textContent='';
+  leadForm.reset();
+  $('leadResult').textContent='';
+}
+function editLead(row){
+  leadForm.reset();
+  $('leadResult').textContent='';
+  const headline=state.dashboard?.outputs?.find(o=>o.type==='ad-pack')?.payload?.variants?.[0]?.headline;
+  leadFields.offer.value=String(headline||state.products?.[0]?.name||activeProject()?.name||'').slice(0,500);
+  if(row) for(const key of ['company','email','offer','stage','draft']) leadFields[key].value=row[key];
+}
+async function loadLeads(record){
+  if(!record) clearLeads();
+  const id=state.activeProjectId;
+  if(!id || (record && leadProject!==id)){
+    $('leadNote').textContent='اختر مشروعاً أولاً.';
+    return;
+  }
+  const version=++leadRevision;
+  $('leadNote').textContent='جارٍ تحميل السجل…';
+  try{
+    const {leads}=await api('/api/v2/leads?projectId='+encodeURIComponent(id),
+      record?{method:'POST',body:JSON.stringify(record)}:{});
+    if(version!==leadRevision || id!==state.activeProjectId)return;
+    leadProject=id;
+    $('leadNote').textContent=activeProject().name+' · عدد العملاء '+leads.length;
+    $('leadArea').hidden=false;
+    if(!record) editLead();
+    else $('leadResult').textContent='تم الحفظ';
+    $('leadList').replaceChildren(...leads.map(row=>{
+      const button=document.createElement('button');
+      const stage=Array.from(leadFields.stage.options).find(o=>o.value===row.stage);
+      button.textContent=row.company+' · '+stage.textContent+' · '+row.email;
+      button.onclick=()=>{editLead(row);leadForm.scrollIntoView({block:'start'});};
+      return button;
+    }));
+  }catch(error){
+    if(version===leadRevision) $('leadNote').textContent=$('leadResult').textContent=error.message;
+  }
+}
+$('newLead').onclick=()=>editLead();
+function prepareLeadDraft(ar){
+  const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
+  if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض.';return;}
+  leadFields.draft.value=ar?
+    'مرحباً فريق '+company+'،\n\nأودّ أن أعرّفكم بعرضنا «'+offer+'». هل يناسبكم أن أرسل لكم مثالاً يناسب نشاطكم؟\n\nشكراً لوقتكم.':
+    'Hello '+company+' team,\n\nI would like to introduce our offer: '+offer+'. Would you like to see an example tailored to your business?\n\nThank you for your time.';
+  $('leadResult').textContent='راجع المسودة ثم احفظها.';
+}
+$('draftAr').onclick=()=>prepareLeadDraft(true);
+$('draftEn').onclick=()=>prepareLeadDraft(false);
+leadForm.onsubmit=e=>{
+  e.preventDefault();
+  loadLeads(Object.fromEntries(new FormData(leadForm)));
+};
+$('leadSearch').onsubmit=e=>{
+  e.preventDefault();
+  const query=e.currentTarget.elements.q.value.trim();
+  if(query) window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
+};

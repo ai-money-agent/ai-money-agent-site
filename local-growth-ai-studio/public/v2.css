@@ -111,3 +111,11 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#081422
 .ad-photo-upload label{display:grid;gap:8px;color:var(--text);font-weight:700}
 .ad-photo-upload small{color:var(--muted);line-height:1.45}
 .ad-photo-upload input[type=file]{padding:9px;background:#081422}
+
+.prospects:not([hidden]) {display:grid;grid-template-columns:2fr 3fr;gap:18px;align-items:start}
+.prospects :is(form,label,article),#leadList {display:grid;gap:12px;min-width:0}
+.prospects button {padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:inherit;cursor:pointer;overflow-wrap:anywhere}
+.prospects button:hover,.prospects button.primary {background:#76efca;color:#102222}
+.prospects :is(input,select,textarea) {width:100%;min-width:0}
+#leadList button {text-align:start}
+@media(max-width:760px){.prospects:not([hidden]){grid-template-columns:minmax(0,1fr)}}

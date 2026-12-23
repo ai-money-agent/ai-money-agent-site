@@ -167,6 +167,16 @@ try {
   });
   assert.equal(projectResponse.status,201);
   const project=(await projectResponse.json()).project;
+  const leadsPath='/api/v2/leads?projectId='+project.id;
+  const lead={company:'Studio',email:'Test@example.org',offer:'Design',draft:'مرحبا',stage:'new'};
+  assert.equal((await post(leadsPath,lead)).status,200);
+  assert.equal((await post(leadsPath,{...lead,email:'bad'})).status,400);
+  assert.equal((await post(leadsPath,{...lead,stage:'unknown'})).status,400);
+  const changedLead={...lead,email:'test@example.org',stage:'meeting'};
+  assert.deepEqual((await (await post(leadsPath,changedLead)).json()).leads,[changedLead]);
+  assert.equal((await getAs(leadsPath,secondCookie)).status,404);
+  assert.equal((await postAs(leadsPath,lead,secondCookie)).status,404);
+  assert.deepEqual((await (await get(leadsPath)).json()).leads,[changedLead]);
   const disabledSearch=await post('/api/v2/research/market',{projectId:project.id,productName:'دفتر أنشطة للأطفال',country:'لبنان',audience:'الأطفال',businessType:'digital'});
   assert.equal(disabledSearch.status,200);
   const disabledSearchBody=(await disabledSearch.json()).search;
