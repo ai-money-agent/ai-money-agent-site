@@ -1060,7 +1060,7 @@ function editLead(row){
   refreshOfferIdeas();
   const headline=state.dashboard?.outputs?.find(o=>o.type==='ad-pack')?.payload?.variants?.[0]?.headline;
   leadFields.offer.value=String(headline||state.products?.[0]?.name||activeProject()?.name||'').slice(0,500);
-  if(row) for(const key of ['company','email','offer','stage','draft','notes','source','campaign']) leadFields[key].value=row[key];
+  if(row) for(const key of ['company','email','offer','stage','draft','notes','source','campaign','contactName','openingAr','openingEn']) leadFields[key].value=row[key];
   if(!row)leadFields.campaign.value=$('campaignFilter').value;
   if(row?.followUp){
     const date=new Date(row.followUp);
@@ -1127,17 +1127,22 @@ function prepareLeadDraft(ar){
   const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
   if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض.';return;}
   if(leadFields.draft.value.trim() && !confirm('استبدال المسودة الحالية؟ Replace current draft?'))return;
-  if($('draftPurpose').value==='follow'){
-    leadFields.draft.value=ar?
-      'مرحباً فريق '+company+'، أتواصل معكم مجدداً بخصوص «'+offer+'». هل لديكم أسئلة عن التفاصيل أو التكلفة؟':
-      'Hello '+company+' team, I’m following up on '+offer+'. Would details about pricing or next steps be helpful?';
-  }else if($('draftPurpose').value==='meet'){
-    leadFields.draft.value=ar?
-      'مرحباً فريق '+company+'، هل يناسبكم لقاء قصير لمناقشة «'+offer+'»؟ ما الوقت الأنسب لكم هذا الأسبوع؟':
-      'Hello '+company+' team, could we discuss '+offer+' on a short call? What time works for you this week?';
-  }else leadFields.draft.value=ar?
-    'مرحباً فريق '+company+'،\n\nأودّ أن أعرّفكم بعرضنا «'+offer+'». هل يناسبكم أن أرسل لكم مثالاً يناسب نشاطكم؟\n\nشكراً لوقتكم.':
-    'Hello '+company+' team,\n\nI would like to introduce our offer: '+offer+'. Would you like to see an example tailored to your business?\n\nThank you for your time.';
+  const name=leadFields.contactName.value.trim();
+  const greeting=ar?'مرحباً '+(name||'فريق '+company)+'،':'Hello '+(name||company+' team')+',';
+  const opening=(ar?leadFields.openingAr:leadFields.openingEn).value.trim();
+  const purpose=$('draftPurpose').value;
+  let body;
+  if(purpose==='follow'){
+    body=ar?'أتواصل معكم مجدداً بخصوص «'+offer+'». هل لديكم أسئلة عن التفاصيل أو التكلفة؟':
+      'I’m following up on '+offer+'. Would details about pricing or next steps be helpful?';
+  }else if(purpose==='meet'){
+    body=ar?'هل يناسبكم لقاء قصير لمناقشة «'+offer+'»؟ ما الوقت الأنسب لكم هذا الأسبوع؟':
+      'Could we discuss '+offer+' on a short call? What time works for you this week?';
+  }else{
+    body=ar?'أودّ أن أعرّفكم بعرضنا «'+offer+'». هل يناسبكم أن أرسل لكم مثالاً يناسب نشاطكم؟\n\nشكراً لوقتكم.':
+      'I would like to introduce our offer: '+offer+'. Would you like to see an example tailored to your business?\n\nThank you for your time.';
+  }
+  leadFields.draft.value=[greeting,opening,body].filter(Boolean).join('\n\n');
   $('leadResult').textContent='راجع المسودة ثم احفظها.';
 }
 $('draftAr').onclick=()=>prepareLeadDraft(true);
