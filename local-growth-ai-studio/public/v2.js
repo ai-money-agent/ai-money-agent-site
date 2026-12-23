@@ -76,7 +76,10 @@ function fillProjectSelect() {
   select.disabled=false;
   state.projects.forEach(p=>{ const o=document.createElement('option'); o.value=p.id; o.textContent=p.name; o.selected=p.id===state.activeProjectId; select.append(o); });
 }
-$('projectSelect').addEventListener('change',async e=>{ state.activeProjectId=e.target.value; state.selectedIdea=null; state.analysis=null; await loadWorkspace(); });
+$('projectSelect').addEventListener('change',async e=>{
+  if(!allowLeadReset()){e.target.value=state.activeProjectId;return;}
+  clearLeads();
+  state.activeProjectId=e.target.value; state.selectedIdea=null; state.analysis=null; await loadWorkspace(); });
 
 async function refreshProjects() {
   const data=await api('/api/v2/projects');
@@ -972,7 +975,21 @@ boot();
 const leadForm=$('leadForm'), leadFields=leadForm.elements;
 let stageFilter='';
 let leadRevision=0, leadProject=null;
+let savedLeadSnapshot=null;
+function leadSnapshot(){
+  return JSON.stringify(Array.from(new FormData(leadForm)));
+}
+function leadChanged(){
+  return savedLeadSnapshot!==null && savedLeadSnapshot!==leadSnapshot();
+}
+function allowLeadReset(){
+  return !leadChanged() || confirm('تجاهل التغييرات غير المحفوظة؟ Discard unsaved changes?');
+}
+window.addEventListener('beforeunload',event=>{
+  if(leadChanged()){event.preventDefault();event.returnValue=true;}
+});
 function clearLeads(){
+  savedLeadSnapshot=null;
   leadRevision++;
   leadProject=null;
   $('leadArea').hidden=true;
@@ -1037,6 +1054,7 @@ $('applyIdea').onclick=()=>{
   leadFields.offer.focus();
 };
 function editLead(row){
+  if(!allowLeadReset())return false;
   leadForm.reset();
   $('leadResult').textContent='';
   refreshOfferIdeas();
@@ -1048,8 +1066,15 @@ function editLead(row){
     const date=new Date(row.followUp);
     leadFields.followUp.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
   }
+  savedLeadSnapshot=leadSnapshot();
+  return true;
 }
 async function loadLeads(record){
+  if(!record && leadProject && leadProject===state.activeProjectId && leadChanged()){
+    refreshOfferIdeas();
+    return;
+  }
+  const submitted=record?leadSnapshot():null;
   if(!record) clearLeads();
   const id=state.activeProjectId;
   if(!id || (record && leadProject!==id)){
@@ -1071,7 +1096,12 @@ async function loadLeads(record){
     selector.replaceChildren(new Option('كل الحملات',''),...campaigns.map(name=>new Option(name,name)));
     selector.value=previous && record ? record.campaign : '';
     if(!record) editLead();
-    else $('leadResult').textContent='تم الحفظ';
+    else if(leadSnapshot()===submitted){
+      savedLeadSnapshot=submitted;
+      $('leadResult').textContent='تم الحفظ · Saved';
+    }else{
+      $('leadResult').textContent='تم حفظ النسخة السابقة · Earlier version saved';
+    }
     leads.sort((a,b)=>(a.followUp||'z').localeCompare(b.followUp||'z'));
     $('leadList').replaceChildren(...leads.map(row=>{
       const button=document.createElement('button');
@@ -1084,7 +1114,7 @@ async function loadLeads(record){
         button.dataset.follow=row.followUp;
         button.textContent+=' · '+new Date(row.followUp).toLocaleString('ar-LB');
       }
-      button.onclick=()=>{editLead(row);leadForm.scrollIntoView({block:'start'});};
+      button.onclick=()=>{if(editLead(row))leadForm.scrollIntoView({block:'start'});};
       return button;
     }));
     renderCampaign();
@@ -1182,7 +1212,7 @@ $('findCompanies').onclick=async()=>{
       add.textContent='استخدام الموقع في مسودة جديدة';
       add.onclick=()=>{
         if(id!==state.activeProjectId)return;
-        editLead();
+        if(!editLead())return;
         leadFields.company.value=link.textContent.slice(0,120);
         leadFields.source.value=item.url;
         leadFields.company.focus();
