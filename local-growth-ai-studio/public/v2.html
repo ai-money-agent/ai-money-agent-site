@@ -361,7 +361,16 @@
             <div id="companyMatches"></div>
             <h3>سجل المشروع</h3>
             <input type="search" id="leadFilter" aria-label="بحث في السجل" placeholder="اسم الشركة أو البريد">
-            <label><input type="checkbox" id="dueOnly"> المتابعة المستحقة فقط</label>
+            <label>موعد المتابعة · Follow-up
+              <select id="followFilter">
+                <option value="">الكل · All</option>
+                <option value="due">مستحق الآن · Due now</option>
+                <option value="today">باقي اليوم · Later today</option>
+                <option value="future">من الغد · Tomorrow onward</option>
+                <option value="none">بلا موعد · Unscheduled</option>
+              </select>
+            </label>
+            <small id="matchCount" role="status"></small>
             <div id="leadList"></div>
           </article>
           <form id="leadForm" class="panel">
@@ -379,6 +388,12 @@
             <label>العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
             <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="won">تم البيع</option><option value="closed">مغلق</option></select></label>
             <label>موعد المتابعة بتوقيت جهازك<input type="datetime-local" name="followUp"></label>
+            <div id="quickFollow">
+              <button type="button" data-days="1">غداً · Tomorrow</button>
+              <button type="button" data-days="7">بعد أسبوع · In a week</button>
+              <button type="button" data-days="0">مسح الموعد · Clear</button>
+            </div>
+            <small>المواعيد المقترحة الساعة 10 صباحاً بتوقيت جهازك. احفظ لتأكيد التعديل. · 10 AM local time. Save to confirm.</small>
             <label>موقع الشركة<input name="source" type="url" pattern="https://.+" placeholder="https://" maxlength="1500" dir="ltr"></label>
             <label>ملاحظات وردود العميل<textarea name="notes" dir="auto" maxlength="2000"></textarea></label>
             <label>غرض الرسالة<select id="draftPurpose"><option value="intro">تقديم العرض</option><option value="follow">متابعة العرض</option><option value="meet">طلب موعد</option></select></label>

@@ -1002,7 +1002,7 @@ function clearLeads(){
   $('campaignStats').replaceChildren();
   $('campaignNames').replaceChildren();
   $('leadFilter').value='';
-  $('dueOnly').checked=false;
+  $('followFilter').value='';
   $('companyMatches').replaceChildren();
   $('findCompanies').disabled=!state.health?.marketSearchAvailable;
   $('lookupMessage').textContent=state.health?.marketSearchAvailable?'راجع كل موقع قبل إضافته.':'البحث الآلي غير مفعّل. يمكنك استخدام بحث Google اليدوي.';
@@ -1184,15 +1184,36 @@ function filterLeads(){
   const campaign=$('campaignFilter').value;
   for(const b of $('campaignStats').children)b.setAttribute('aria-pressed',String(stageFilter===b.dataset.stage));
   const term=$('leadFilter').value.trim().toLowerCase();
+  const filter=$('followFilter').value;
+  const now=Date.now(), tomorrow=new Date(now).setHours(24,0,0,0);
+  let count=0;
   for(const button of $('leadList').children){
-    const due=Boolean(button.dataset.follow && Date.parse(button.dataset.follow)<=Date.now());
+    const time=Date.parse(button.dataset.follow);
+    const bucket=['closed','won'].includes(button.dataset.stage)?'inactive':
+      !Number.isFinite(time)?'none':time<=now?'due':time<tomorrow?'today':'future';
+    const due=bucket==='due';
     button.classList.toggle('overdue',due);
     button.hidden=(campaign&&button.dataset.campaign!==campaign)||(stageFilter&&button.dataset.stage!==stageFilter)||
-      ($('dueOnly').checked&&!due)||!button.textContent.toLowerCase().includes(term);
+      (filter&&filter!==bucket)||!button.textContent.toLowerCase().includes(term);
+    if(!button.hidden)count++;
   }
+  $('matchCount').textContent=count?'النتائج · Matches '+count:'لا نتائج · No matches';
 }
 $('leadFilter').oninput=filterLeads;
-$('dueOnly').onchange=filterLeads;
+$('followFilter').onchange=filterLeads;
+setInterval(()=>{
+  if(state.currentView==='leads' && leadProject && !document.hidden)filterLeads();
+},60000);
+$('quickFollow').onclick=event=>{
+  const button=event.target.closest('button[data-days]');
+  if(!button)return;
+  const days=Number(button.dataset.days);
+  const date=new Date();
+  date.setDate(date.getDate()+days);
+  date.setHours(10,0,0,0);
+  leadFields.followUp.value=days?new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16):'';
+  $('leadResult').textContent='تعديل غير محفوظ · Unsaved change';
+};
 $('findCompanies').onclick=async()=>{
   const query=$('leadSearch').elements.q.value.trim(), id=leadProject;
   const message=$('lookupMessage'), matches=$('companyMatches');
