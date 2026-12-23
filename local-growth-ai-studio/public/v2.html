@@ -347,7 +347,13 @@
         <div id="leadArea" class="prospects" hidden>
           <article class="panel campaignOverview">
             <label>ملخص الحملة<select id="campaignFilter"><option value="">كل الحملات</option></select></label>
-            <div id="campaignStats" aria-live="polite"></div>
+            <details id="offerReport">
+              <summary>مقارنة العروض · Compare offers</summary>
+              <p>حسب العرض والمرحلة الحاليين في الحملة، قبل تصفية السجل. · Current offers and stages before list filters.</p>
+              <div id="offerRows"></div>
+            </details>
+            <button type="button" id="resetOffer" hidden>كل العروض · All offers</button>
+            <div id="campaignStats"  aria-live="polite"></div>
             <small>الأرقام حسب المرحلة المسجّلة حالياً لكل عميل. اختر مرحلة لتصفية السجل.</small>
           </article>
           <article class="panel">

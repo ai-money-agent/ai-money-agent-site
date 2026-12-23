@@ -127,3 +127,8 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#081422
 #campaignStats {display:flex;flex-wrap:wrap;gap:8px}
 #campaignStats button[aria-pressed="true"] {background:#76efca;color:#102222}
 #leadList button[hidden] {display:none}
+#offerReport summary {cursor:pointer;padding-block:12px}
+#offerRows {display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+#offerRows button {display:grid;gap:6px;text-align:start;min-width:0}
+#offerRows button[aria-pressed=true] {border-color:#76efca;box-shadow:inset 0 0 0 1px #76efca}
+#offerReport[hidden],#resetOffer[hidden] {display:none}

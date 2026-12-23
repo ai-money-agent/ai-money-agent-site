@@ -999,6 +999,10 @@ function clearLeads(){
   $('leadSearch').reset();
   stageFilter='';
   $('campaignFilter').replaceChildren(new Option('كل الحملات',''));
+  selectedOffer=null;
+  $('offerRows').replaceChildren();
+  $('offerReport').open=false;
+  $('resetOffer').hidden=true;
   $('campaignStats').replaceChildren();
   $('campaignNames').replaceChildren();
   $('leadFilter').value='';
@@ -1109,6 +1113,7 @@ async function loadLeads(record){
       button.textContent=row.company+' · '+stage.textContent+' · '+row.email;
       button.dataset.stage=row.stage;
       button.dataset.campaign=row.campaign;
+      button.dataset.offer=row.offer;
       if(row.campaign)button.textContent+=' · '+row.campaign;
       if(row.followUp && !['closed','won'].includes(row.stage)){
         button.dataset.follow=row.followUp;
@@ -1169,10 +1174,45 @@ $('copyDraft').onclick=async()=>{
     $('leadResult').textContent='اضغط على النص المحدد لنسخه.';
   }
 };
+let selectedOffer=null;
+function compareOffers(rows){
+  const groups=new Map();
+  for(const {dataset:{offer,stage}} of rows){
+    const stats=groups.get(offer)||{total:0,meetings:0,won:0};
+    stats.total++;
+    if(stage==='meeting')stats.meetings++;
+    if(stage==='won')stats.won++;
+    groups.set(offer,stats);
+  }
+  if(!groups.has(selectedOffer))selectedOffer=null;
+  $('resetOffer').hidden=selectedOffer===null;
+  $('offerReport').hidden=!groups.size;
+  $('offerRows').replaceChildren(...Array.from(groups,([offer,stats])=>{
+    const row=document.createElement('button');
+    row.type='button';
+    row.setAttribute('aria-pressed',String(offer===selectedOffer));
+    const title=document.createElement('strong');
+    title.dir='auto';
+    title.textContent=offer;
+    const counts=document.createElement('span');
+    counts.textContent='عملاء · Leads '+stats.total+' | مواعيد · Meetings '+stats.meetings+' | تم البيع · Won '+stats.won;
+    row.append(title,counts);
+    row.onclick=()=>{
+      selectedOffer=offer===selectedOffer?null:offer;
+      renderCampaign();
+      const index=Array.from(groups.keys()).indexOf(offer);
+      $('offerRows').children[index]?.focus({preventScroll:true});
+    };
+    return row;
+  }));
+}
+$('resetOffer').onclick=()=>{selectedOffer=null;renderCampaign();};
 function renderCampaign(){
   stageFilter='';
   const campaign=$('campaignFilter').value;
-  const rows=Array.from($('leadList').children).filter(b=>!campaign||b.dataset.campaign===campaign);
+  const all=Array.from($('leadList').children).filter(b=>!campaign||b.dataset.campaign===campaign);
+  compareOffers(all);
+  const rows=all.filter(b=>selectedOffer===null||b.dataset.offer===selectedOffer);
   const options=[new Option('الكل',''),...leadFields.stage.options];
   $('campaignStats').replaceChildren(...options.map(option=>{
     const button=document.createElement('button');
@@ -1184,7 +1224,7 @@ function renderCampaign(){
   }));
   filterLeads();
 }
-$('campaignFilter').onchange=renderCampaign;
+$('campaignFilter').onchange=()=>{selectedOffer=null;renderCampaign();};
 function filterLeads(){
   const campaign=$('campaignFilter').value;
   for(const b of $('campaignStats').children)b.setAttribute('aria-pressed',String(stageFilter===b.dataset.stage));
@@ -1198,7 +1238,7 @@ function filterLeads(){
       !Number.isFinite(time)?'none':time<=now?'due':time<tomorrow?'today':'future';
     const due=bucket==='due';
     button.classList.toggle('overdue',due);
-    button.hidden=(campaign&&button.dataset.campaign!==campaign)||(stageFilter&&button.dataset.stage!==stageFilter)||
+    button.hidden=(selectedOffer!==null&&button.dataset.offer!==selectedOffer)||(campaign&&button.dataset.campaign!==campaign)||(stageFilter&&button.dataset.stage!==stageFilter)||
       (filter&&filter!==bucket)||!button.textContent.toLowerCase().includes(term);
     if(!button.hidden)count++;
   }
