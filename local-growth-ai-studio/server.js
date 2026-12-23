@@ -337,23 +337,41 @@ async function api(req, res, url) {
     if (result.available) workspace.saveOutput(v2Account,project.id,'market-search-evidence',`Market sources: ${productName}`,result);
     return json(res,200,{ok:true,search:result});
   }
+  if (req.method === 'POST' && url.pathname === '/api/v2/leads/search') {
+    const body=await readBody(req);
+    projectOrFail(body.projectId);
+    const query=text(body.query,180,'Industry and area',3);
+    const search=await searchMarketSources({...marketSearchConfig,query:query+' official business websites and company contact pages only'});
+    return json(res,200,{ok:true,search});
+  }
   if (url.pathname === '/api/v2/leads' && ['GET','POST'].includes(req.method)) {
     const {id} = projectOrFail(url.searchParams.get('projectId'));
     workspace.db.exec(`CREATE TABLE IF NOT EXISTS studio_leads (
       account TEXT, project TEXT, email TEXT, company TEXT, offer TEXT,
       draft TEXT, stage TEXT, updated INTEGER, PRIMARY KEY(account,project,email))`);
+    const columns=workspace.db.prepare('PRAGMA table_info(studio_leads)').all();
+    for(const key of ['followUp','source','notes']){
+      if(!columns.some(c=>c.name===key)) workspace.db.exec(`ALTER TABLE studio_leads ADD COLUMN ${key} TEXT NOT NULL DEFAULT ''`);
+    }
     if (req.method === 'POST') {
       const body = await readBody(req);
+      const followUp=text(body.followUp??'',24,'Follow-up',0);
+      if(followUp && (!Number.isFinite(Date.parse(followUp)) || new Date(followUp).toISOString()!==followUp))
+        throw failure('Invalid follow-up.',400);
+      const source=text(body.source??'',1500,'Source',0);
+      if(source && (!URL.canParse(source) || new URL(source).protocol!=='https:')) throw failure('HTTPS required.',400);
+      const notes=text(body.notes??'',2000,'Notes',0);
       const email = text(body.email,254,'Email').toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw failure('Invalid email.',400);
       if (!['new','interested','meeting','closed'].includes(body.stage)) throw failure('Invalid stage.',400);
-      workspace.db.prepare(`INSERT INTO studio_leads VALUES(?,?,?,?,?,?,?,?)
+      workspace.db.prepare(`INSERT INTO studio_leads(account,project,email,company,offer,draft,stage,updated,followUp,source,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(account,project,email) DO UPDATE SET company=excluded.company,
-        offer=excluded.offer,draft=excluded.draft,stage=excluded.stage,updated=excluded.updated`)
+        offer=excluded.offer,draft=excluded.draft,stage=excluded.stage,updated=excluded.updated,
+        followUp=excluded.followUp,source=excluded.source,notes=excluded.notes`)
         .run(v2Account,id,email,text(body.company,120,'Company'),text(body.offer,500,'Offer'),
-          text(body.draft,4000,'Draft',0),body.stage,Date.now());
+          text(body.draft,4000,'Draft',0),body.stage,Date.now(),followUp,source,notes);
     }
-    const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage FROM studio_leads
+    const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage,followUp,source,notes FROM studio_leads
       WHERE account=? AND project=? ORDER BY updated DESC,email`).all(v2Account,id);
     return json(res,200,{ok:true,leads});
   }

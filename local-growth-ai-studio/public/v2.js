@@ -977,6 +977,11 @@ function clearLeads(){
   $('leadArea').hidden=true;
   $('leadList').replaceChildren();
   $('leadSearch').reset();
+  $('leadFilter').value='';
+  $('dueOnly').checked=false;
+  $('companyMatches').replaceChildren();
+  $('findCompanies').disabled=!state.health?.marketSearchAvailable;
+  $('lookupMessage').textContent=state.health?.marketSearchAvailable?'راجع كل موقع قبل إضافته.':'البحث الآلي غير مفعّل. يمكنك استخدام بحث Google اليدوي.';
   $('leadNote').textContent='';
   leadForm.reset();
   $('leadResult').textContent='';
@@ -986,7 +991,11 @@ function editLead(row){
   $('leadResult').textContent='';
   const headline=state.dashboard?.outputs?.find(o=>o.type==='ad-pack')?.payload?.variants?.[0]?.headline;
   leadFields.offer.value=String(headline||state.products?.[0]?.name||activeProject()?.name||'').slice(0,500);
-  if(row) for(const key of ['company','email','offer','stage','draft']) leadFields[key].value=row[key];
+  if(row) for(const key of ['company','email','offer','stage','draft','notes','source']) leadFields[key].value=row[key];
+  if(row?.followUp){
+    const date=new Date(row.followUp);
+    leadFields.followUp.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
+  }
 }
 async function loadLeads(record){
   if(!record) clearLeads();
@@ -1006,13 +1015,19 @@ async function loadLeads(record){
     $('leadArea').hidden=false;
     if(!record) editLead();
     else $('leadResult').textContent='تم الحفظ';
+    leads.sort((a,b)=>(a.followUp||'z').localeCompare(b.followUp||'z'));
     $('leadList').replaceChildren(...leads.map(row=>{
       const button=document.createElement('button');
       const stage=Array.from(leadFields.stage.options).find(o=>o.value===row.stage);
       button.textContent=row.company+' · '+stage.textContent+' · '+row.email;
+      if(row.followUp && row.stage!=='closed'){
+        button.dataset.follow=row.followUp;
+        button.textContent+=' · '+new Date(row.followUp).toLocaleString('ar-LB');
+      }
       button.onclick=()=>{editLead(row);leadForm.scrollIntoView({block:'start'});};
       return button;
     }));
+    filterLeads();
   }catch(error){
     if(version===leadRevision) $('leadNote').textContent=$('leadResult').textContent=error.message;
   }
@@ -1030,10 +1045,51 @@ $('draftAr').onclick=()=>prepareLeadDraft(true);
 $('draftEn').onclick=()=>prepareLeadDraft(false);
 leadForm.onsubmit=e=>{
   e.preventDefault();
-  loadLeads(Object.fromEntries(new FormData(leadForm)));
+  const record=Object.fromEntries(new FormData(leadForm));
+  if(record.followUp)record.followUp=new Date(record.followUp).toISOString();
+  loadLeads(record);
 };
 $('leadSearch').onsubmit=e=>{
   e.preventDefault();
   const query=e.currentTarget.elements.q.value.trim();
   if(query) window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
+};
+function filterLeads(){
+  const term=$('leadFilter').value.trim().toLowerCase();
+  for(const button of $('leadList').children){
+    const due=Boolean(button.dataset.follow && Date.parse(button.dataset.follow)<=Date.now());
+    button.classList.toggle('overdue',due);
+    button.hidden=($('dueOnly').checked&&!due)||!button.textContent.toLowerCase().includes(term);
+  }
+}
+$('leadFilter').oninput=filterLeads;
+$('dueOnly').onchange=filterLeads;
+$('findCompanies').onclick=async()=>{
+  const query=$('leadSearch').elements.q.value.trim(), id=leadProject;
+  const message=$('lookupMessage'), matches=$('companyMatches');
+  if(query.length<3){message.textContent='أدخل النشاط والمنطقة أولاً.';return;}
+  if(!id || id!==state.activeProjectId || !confirm('قد يستهلك البحث رصيد مزوّد الخدمة. هل تريد المتابعة؟'))return;
+  matches.replaceChildren();
+  message.textContent='جارٍ البحث…';
+  $('findCompanies').disabled=true;
+  try{
+    const {search}=await api('/api/v2/leads/search',{method:'POST',body:JSON.stringify({projectId:id,query})});
+    if(id!==leadProject || id!==state.activeProjectId)return;
+    message.textContent=search.sources.length?'هذه نتائج غير مؤكدة. راجع الموقع وأدخل البريد المهني بنفسك.':'لم نجد مصادر متاحة.';
+    for(const item of search.sources){
+      if(!URL.canParse(item.url)||new URL(item.url).protocol!=='https:')continue;
+      const link=document.createElement('a'), add=document.createElement('button');
+      link.href=item.url;link.rel='noopener noreferrer';link.target='_blank';link.textContent=item.title||item.url;
+      add.textContent='استخدام الموقع في مسودة جديدة';
+      add.onclick=()=>{
+        if(id!==state.activeProjectId)return;
+        editLead();
+        leadFields.company.value=link.textContent.slice(0,120);
+        leadFields.source.value=item.url;
+        leadFields.company.focus();
+      };
+      matches.append(link,add);
+    }
+  }catch(error){if(leadProject===id)message.textContent=error.message;}
+  finally{if(leadProject===id)$('findCompanies').disabled=false;}
 };

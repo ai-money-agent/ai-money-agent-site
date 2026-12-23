@@ -119,3 +119,7 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#081422
 .prospects :is(input,select,textarea) {width:100%;min-width:0}
 #leadList button {text-align:start}
 @media(max-width:760px){.prospects:not([hidden]){grid-template-columns:minmax(0,1fr)}}
+#companyMatches {display:grid;gap:10px;overflow-wrap:anywhere}
+#dueOnly {width:auto}
+#leadList .overdue {border-color:#ffbc68}
+#leadList .overdue::before {content:'حان الموعد · ';color:#ffbc68}

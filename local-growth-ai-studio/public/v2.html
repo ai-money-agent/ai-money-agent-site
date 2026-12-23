@@ -351,7 +351,12 @@
               <label>النشاط والمنطقة<input name="q" required placeholder="مثلاً محلات الورد في بيروت"></label>
               <button>بحث في Google ↗</button>
             </form>
+            <button type="button" id="findCompanies">اكتشاف شركات عبر الويب</button>
+            <small id="lookupMessage"></small>
+            <div id="companyMatches"></div>
             <h3>سجل المشروع</h3>
+            <input type="search" id="leadFilter" aria-label="بحث في السجل" placeholder="اسم الشركة أو البريد">
+            <label><input type="checkbox" id="dueOnly"> المتابعة المستحقة فقط</label>
             <div id="leadList"></div>
           </article>
           <form id="leadForm" class="panel">
@@ -360,7 +365,10 @@
             <label>البريد الإلكتروني<input name="email" dir="ltr" type="email" maxlength="254" required></label>
             <label>العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
             <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="closed">مغلق</option></select></label>
-            <div><button type="button" id="draftAr">إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
+            <label>موعد المتابعة بتوقيت جهازك<input type="datetime-local" name="followUp"></label>
+            <label>موقع الشركة<input name="source" type="url" pattern="https://.+" placeholder="https://" maxlength="1500" dir="ltr"></label>
+            <label>ملاحظات وردود العميل<textarea name="notes" dir="auto" maxlength="2000"></textarea></label>
+            <div><button type="button" id="draftAr" >إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
             <label>مسودة قابلة للتعديل · لا إرسال تلقائي<textarea name="draft" rows="6" dir="auto" maxlength="4000"></textarea></label>
             <small>الحفظ بنفس البريد يحدّث السجل الموجود.</small>
             <div><button class="primary">حفظ العميل</button> <button type="button" id="newLead">عميل جديد</button></div>

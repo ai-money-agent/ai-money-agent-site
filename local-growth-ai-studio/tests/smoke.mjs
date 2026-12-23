@@ -172,7 +172,12 @@ try {
   assert.equal((await post(leadsPath,lead)).status,200);
   assert.equal((await post(leadsPath,{...lead,email:'bad'})).status,400);
   assert.equal((await post(leadsPath,{...lead,stage:'unknown'})).status,400);
-  const changedLead={...lead,email:'test@example.org',stage:'meeting'};
+  assert.equal((await post(leadsPath,{...lead,source:'javascript:alert(1)'})).status,400);
+  assert.equal((await post(leadsPath,{...lead,followUp:'tomorrow'})).status,400);
+  const lookup={projectId:project.id,query:'Bakeries Beirut'};
+  assert.equal((await postAs('/api/v2/leads/search',lookup,secondCookie)).status,404);
+  assert.equal((await (await post('/api/v2/leads/search',lookup)).json()).search.status,'disabled');
+  const changedLead={...lead,notes:'متابعة',source:'https://example.org/',followUp:'2027-01-01T09:30:00.000Z',email:'test@example.org',stage:'meeting'};
   assert.deepEqual((await (await post(leadsPath,changedLead)).json()).leads,[changedLead]);
   assert.equal((await getAs(leadsPath,secondCookie)).status,404);
   assert.equal((await postAs(leadsPath,lead,secondCookie)).status,404);
