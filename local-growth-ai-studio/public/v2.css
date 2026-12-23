@@ -123,3 +123,7 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#081422
 #dueOnly {width:auto}
 #leadList .overdue {border-color:#ffbc68}
 #leadList .overdue::before {content:'حان الموعد · ';color:#ffbc68}
+.campaignOverview {grid-column:1/-1}
+#campaignStats {display:flex;flex-wrap:wrap;gap:8px}
+#campaignStats button[aria-pressed="true"] {background:#76efca;color:#102222}
+#leadList button[hidden] {display:none}

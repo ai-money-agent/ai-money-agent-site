@@ -177,11 +177,16 @@ try {
   const lookup={projectId:project.id,query:'Bakeries Beirut'};
   assert.equal((await postAs('/api/v2/leads/search',lookup,secondCookie)).status,404);
   assert.equal((await (await post('/api/v2/leads/search',lookup)).json()).search.status,'disabled');
-  const changedLead={...lead,notes:'متابعة',source:'https://example.org/',followUp:'2027-01-01T09:30:00.000Z',email:'test@example.org',stage:'meeting'};
+  assert.equal((await post(leadsPath,{...lead,campaign:'x'.repeat(81)})).status,422);
+  const changedLead={...lead,campaign:'بيروت',notes:'متابعة',source:'https://example.org/',followUp:'2027-01-01T09:30:00.000Z',email:'test@example.org',stage:'meeting'};
   assert.deepEqual((await (await post(leadsPath,changedLead)).json()).leads,[changedLead]);
   assert.equal((await getAs(leadsPath,secondCookie)).status,404);
   assert.equal((await postAs(leadsPath,lead,secondCookie)).status,404);
   assert.deepEqual((await (await get(leadsPath)).json()).leads,[changedLead]);
+  for(const stage of ['contacted','won']){
+    const updated={...changedLead,stage};
+    assert.deepEqual((await (await post(leadsPath,updated)).json()).leads,[updated]);
+  }
   const disabledSearch=await post('/api/v2/research/market',{projectId:project.id,productName:'دفتر أنشطة للأطفال',country:'لبنان',audience:'الأطفال',businessType:'digital'});
   assert.equal(disabledSearch.status,200);
   const disabledSearchBody=(await disabledSearch.json()).search;
@@ -459,4 +464,3 @@ try {
   await stop();
   await rm(dir,{recursive:true,force:true});
 }
-

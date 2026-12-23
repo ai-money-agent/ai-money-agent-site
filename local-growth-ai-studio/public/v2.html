@@ -345,6 +345,11 @@
         <h2>العملاء المحتملون</h2>
         <p id="leadNote" role="status"></p>
         <div id="leadArea" class="prospects" hidden>
+          <article class="panel campaignOverview">
+            <label>ملخص الحملة<select id="campaignFilter"><option value="">كل الحملات</option></select></label>
+            <div id="campaignStats" aria-live="polite"></div>
+            <small>الأرقام حسب المرحلة المسجّلة حالياً لكل عميل. اختر مرحلة لتصفية السجل.</small>
+          </article>
           <article class="panel">
             <h3>البحث عن شركات</h3>
             <form id="leadSearch">
@@ -361,15 +366,19 @@
           </article>
           <form id="leadForm" class="panel">
             <h3>بيانات العميل</h3>
+            <label>اسم الحملة<input name="campaign" list="campaignNames" maxlength="80" placeholder="مثلاً متاجر بيروت"></label>
+            <datalist id="campaignNames"></datalist>
             <label>الشركة<input name="company" maxlength="120" required></label>
             <label>البريد الإلكتروني<input name="email" dir="ltr" type="email" maxlength="254" required></label>
             <label>العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
-            <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="closed">مغلق</option></select></label>
+            <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="won">تم البيع</option><option value="closed">مغلق</option></select></label>
             <label>موعد المتابعة بتوقيت جهازك<input type="datetime-local" name="followUp"></label>
             <label>موقع الشركة<input name="source" type="url" pattern="https://.+" placeholder="https://" maxlength="1500" dir="ltr"></label>
             <label>ملاحظات وردود العميل<textarea name="notes" dir="auto" maxlength="2000"></textarea></label>
-            <div><button type="button" id="draftAr" >إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
+            <label>غرض الرسالة<select id="draftPurpose"><option value="intro">تقديم العرض</option><option value="follow">متابعة العرض</option><option value="meet">طلب موعد</option></select></label>
+            <div><button type="button" id="draftAr"  >إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
             <label>مسودة قابلة للتعديل · لا إرسال تلقائي<textarea name="draft" rows="6" dir="auto" maxlength="4000"></textarea></label>
+            <button type="button" id="copyDraft">نسخ المسودة</button>
             <small>الحفظ بنفس البريد يحدّث السجل الموجود.</small>
             <div><button class="primary">حفظ العميل</button> <button type="button" id="newLead">عميل جديد</button></div>
             <output id="leadResult"></output>
@@ -430,4 +439,3 @@
   <script type="module" src="/design-studio.js"></script>
 </body>
 </html>
-

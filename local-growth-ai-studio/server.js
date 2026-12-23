@@ -350,7 +350,7 @@ async function api(req, res, url) {
       account TEXT, project TEXT, email TEXT, company TEXT, offer TEXT,
       draft TEXT, stage TEXT, updated INTEGER, PRIMARY KEY(account,project,email))`);
     const columns=workspace.db.prepare('PRAGMA table_info(studio_leads)').all();
-    for(const key of ['followUp','source','notes']){
+    for(const key of ['followUp','source','notes','campaign']){
       if(!columns.some(c=>c.name===key)) workspace.db.exec(`ALTER TABLE studio_leads ADD COLUMN ${key} TEXT NOT NULL DEFAULT ''`);
     }
     if (req.method === 'POST') {
@@ -363,15 +363,15 @@ async function api(req, res, url) {
       const notes=text(body.notes??'',2000,'Notes',0);
       const email = text(body.email,254,'Email').toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw failure('Invalid email.',400);
-      if (!['new','interested','meeting','closed'].includes(body.stage)) throw failure('Invalid stage.',400);
-      workspace.db.prepare(`INSERT INTO studio_leads(account,project,email,company,offer,draft,stage,updated,followUp,source,notes) VALUES(?,?,?,?,?,?,?,?,?,?,?)
+      if (!['new','contacted','interested','meeting','won','closed'].includes(body.stage)) throw failure('Invalid stage.',400);
+      workspace.db.prepare(`INSERT INTO studio_leads(account,project,email,company,offer,draft,stage,updated,followUp,source,notes,campaign) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)
         ON CONFLICT(account,project,email) DO UPDATE SET company=excluded.company,
         offer=excluded.offer,draft=excluded.draft,stage=excluded.stage,updated=excluded.updated,
-        followUp=excluded.followUp,source=excluded.source,notes=excluded.notes`)
+        followUp=excluded.followUp,source=excluded.source,notes=excluded.notes,campaign=excluded.campaign`)
         .run(v2Account,id,email,text(body.company,120,'Company'),text(body.offer,500,'Offer'),
-          text(body.draft,4000,'Draft',0),body.stage,Date.now(),followUp,source,notes);
+          text(body.draft,4000,'Draft',0),body.stage,Date.now(),followUp,source,notes,text(body.campaign??'',80,'Campaign',0));
     }
-    const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage,followUp,source,notes FROM studio_leads
+    const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage,followUp,source,notes,campaign FROM studio_leads
       WHERE account=? AND project=? ORDER BY updated DESC,email`).all(v2Account,id);
     return json(res,200,{ok:true,leads});
   }
@@ -1040,4 +1040,3 @@ server.requestTimeout = 60000;
 server.listen(PORT,process.env.HOST || '127.0.0.1',() => logEvent('log','server_ready',{ port:PORT, mode:config.liveEnabled ? 'live' : config.allowDemo ? 'demo' : 'disabled', provider:config.provider }));
 process.on('unhandledRejection',(reason) => logEvent('error','unhandled_rejection',{ message:String(reason?.message || reason || 'unknown').slice(0,700) }));
 process.on('SIGTERM',() => server.close(() => { ledger.close(); workspace.close(); process.exit(0); }));
-

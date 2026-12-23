@@ -970,6 +970,7 @@ boot();
 
 
 const leadForm=$('leadForm'), leadFields=leadForm.elements;
+let stageFilter='';
 let leadRevision=0, leadProject=null;
 function clearLeads(){
   leadRevision++;
@@ -977,6 +978,10 @@ function clearLeads(){
   $('leadArea').hidden=true;
   $('leadList').replaceChildren();
   $('leadSearch').reset();
+  stageFilter='';
+  $('campaignFilter').replaceChildren(new Option('كل الحملات',''));
+  $('campaignStats').replaceChildren();
+  $('campaignNames').replaceChildren();
   $('leadFilter').value='';
   $('dueOnly').checked=false;
   $('companyMatches').replaceChildren();
@@ -991,7 +996,8 @@ function editLead(row){
   $('leadResult').textContent='';
   const headline=state.dashboard?.outputs?.find(o=>o.type==='ad-pack')?.payload?.variants?.[0]?.headline;
   leadFields.offer.value=String(headline||state.products?.[0]?.name||activeProject()?.name||'').slice(0,500);
-  if(row) for(const key of ['company','email','offer','stage','draft','notes','source']) leadFields[key].value=row[key];
+  if(row) for(const key of ['company','email','offer','stage','draft','notes','source','campaign']) leadFields[key].value=row[key];
+  if(!row)leadFields.campaign.value=$('campaignFilter').value;
   if(row?.followUp){
     const date=new Date(row.followUp);
     leadFields.followUp.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
@@ -1013,6 +1019,11 @@ async function loadLeads(record){
     leadProject=id;
     $('leadNote').textContent=activeProject().name+' · عدد العملاء '+leads.length;
     $('leadArea').hidden=false;
+    const campaigns=[...new Set(leads.map(row=>row.campaign).filter(Boolean))].sort();
+    const selector=$('campaignFilter'), previous=selector.value;
+    $('campaignNames').replaceChildren(...campaigns.map(name=>new Option(name,name)));
+    selector.replaceChildren(new Option('كل الحملات',''),...campaigns.map(name=>new Option(name,name)));
+    selector.value=previous && record ? record.campaign : '';
     if(!record) editLead();
     else $('leadResult').textContent='تم الحفظ';
     leads.sort((a,b)=>(a.followUp||'z').localeCompare(b.followUp||'z'));
@@ -1020,14 +1031,17 @@ async function loadLeads(record){
       const button=document.createElement('button');
       const stage=Array.from(leadFields.stage.options).find(o=>o.value===row.stage);
       button.textContent=row.company+' · '+stage.textContent+' · '+row.email;
-      if(row.followUp && row.stage!=='closed'){
+      button.dataset.stage=row.stage;
+      button.dataset.campaign=row.campaign;
+      if(row.campaign)button.textContent+=' · '+row.campaign;
+      if(row.followUp && !['closed','won'].includes(row.stage)){
         button.dataset.follow=row.followUp;
         button.textContent+=' · '+new Date(row.followUp).toLocaleString('ar-LB');
       }
       button.onclick=()=>{editLead(row);leadForm.scrollIntoView({block:'start'});};
       return button;
     }));
-    filterLeads();
+    renderCampaign();
   }catch(error){
     if(version===leadRevision) $('leadNote').textContent=$('leadResult').textContent=error.message;
   }
@@ -1036,7 +1050,15 @@ $('newLead').onclick=()=>editLead();
 function prepareLeadDraft(ar){
   const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
   if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض.';return;}
-  leadFields.draft.value=ar?
+  if($('draftPurpose').value==='follow'){
+    leadFields.draft.value=ar?
+      'مرحباً فريق '+company+'، أتواصل معكم مجدداً بخصوص «'+offer+'». هل لديكم أسئلة عن التفاصيل أو التكلفة؟':
+      'Hello '+company+' team, I’m following up on '+offer+'. Would details about pricing or next steps be helpful?';
+  }else if($('draftPurpose').value==='meet'){
+    leadFields.draft.value=ar?
+      'مرحباً فريق '+company+'، هل يناسبكم لقاء قصير لمناقشة «'+offer+'»؟ ما الوقت الأنسب لكم هذا الأسبوع؟':
+      'Hello '+company+' team, could we discuss '+offer+' on a short call? What time works for you this week?';
+  }else leadFields.draft.value=ar?
     'مرحباً فريق '+company+'،\n\nأودّ أن أعرّفكم بعرضنا «'+offer+'». هل يناسبكم أن أرسل لكم مثالاً يناسب نشاطكم؟\n\nشكراً لوقتكم.':
     'Hello '+company+' team,\n\nI would like to introduce our offer: '+offer+'. Would you like to see an example tailored to your business?\n\nThank you for your time.';
   $('leadResult').textContent='راجع المسودة ثم احفظها.';
@@ -1054,12 +1076,42 @@ $('leadSearch').onsubmit=e=>{
   const query=e.currentTarget.elements.q.value.trim();
   if(query) window.open('https://www.google.com/search?q='+encodeURIComponent(query),'_blank','noopener,noreferrer');
 };
+$('copyDraft').onclick=async()=>{
+  const field=leadFields.draft;
+  if(!field.value.trim()){ $('leadResult').textContent='أعدّ المسودة أولاً.';return; }
+  try{
+    await navigator.clipboard.writeText(field.value);
+    $('leadResult').textContent='تم نسخ المسودة.';
+  }catch{
+    field.select();
+    $('leadResult').textContent='اضغط على النص المحدد لنسخه.';
+  }
+};
+function renderCampaign(){
+  stageFilter='';
+  const campaign=$('campaignFilter').value;
+  const rows=Array.from($('leadList').children).filter(b=>!campaign||b.dataset.campaign===campaign);
+  const options=[new Option('الكل',''),...leadFields.stage.options];
+  $('campaignStats').replaceChildren(...options.map(option=>{
+    const button=document.createElement('button');
+    const count=rows.filter(b=>!option.value||b.dataset.stage===option.value).length;
+    button.textContent=option.text+' · '+count;
+    button.dataset.stage=option.value;
+    button.onclick=()=>{stageFilter=option.value;filterLeads();};
+    return button;
+  }));
+  filterLeads();
+}
+$('campaignFilter').onchange=renderCampaign;
 function filterLeads(){
+  const campaign=$('campaignFilter').value;
+  for(const b of $('campaignStats').children)b.setAttribute('aria-pressed',String(stageFilter===b.dataset.stage));
   const term=$('leadFilter').value.trim().toLowerCase();
   for(const button of $('leadList').children){
     const due=Boolean(button.dataset.follow && Date.parse(button.dataset.follow)<=Date.now());
     button.classList.toggle('overdue',due);
-    button.hidden=($('dueOnly').checked&&!due)||!button.textContent.toLowerCase().includes(term);
+    button.hidden=(campaign&&button.dataset.campaign!==campaign)||(stageFilter&&button.dataset.stage!==stageFilter)||
+      ($('dueOnly').checked&&!due)||!button.textContent.toLowerCase().includes(term);
   }
 }
 $('leadFilter').oninput=filterLeads;
