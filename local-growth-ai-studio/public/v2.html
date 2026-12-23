@@ -370,6 +370,12 @@
             <datalist id="campaignNames"></datalist>
             <label>الشركة<input name="company" maxlength="120" required></label>
             <label>البريد الإلكتروني<input name="email" dir="ltr" type="email" maxlength="254" required></label>
+            <label>اقتراحات المشروع · Project ideas
+              <select id="offerIdeas" dir="auto"></select>
+            </label>
+            <small id="ideaPreview" dir="auto" aria-live="polite"></small>
+            <button type="button" id="applyIdea" disabled>استخدام الاقتراح · Use idea</button>
+            <small>راجع صحة الاقتراح قبل اعتماد العرض. Review before use.</small>
             <label>العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
             <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="won">تم البيع</option><option value="closed">مغلق</option></select></label>
             <label>موعد المتابعة بتوقيت جهازك<input type="datetime-local" name="followUp"></label>

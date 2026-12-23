@@ -977,6 +977,8 @@ function clearLeads(){
   leadProject=null;
   $('leadArea').hidden=true;
   $('leadList').replaceChildren();
+  $('offerIdeas').replaceChildren();
+  $('ideaPreview').textContent='';
   $('leadSearch').reset();
   stageFilter='';
   $('campaignFilter').replaceChildren(new Option('كل الحملات',''));
@@ -991,9 +993,53 @@ function clearLeads(){
   leadForm.reset();
   $('leadResult').textContent='';
 }
+function refreshOfferIdeas(){
+  const picker=$('offerIdeas');
+  picker.replaceChildren(new Option('اختر اقتراحاً · Select an idea',''));
+  const seen=new Set();
+  function group(label,values){
+    const section=document.createElement('optgroup');
+    section.label=label;
+    for(const raw of Array.isArray(values)?values:[]){
+      if(typeof raw!=='string')continue;
+      const value=raw.trim();
+      if(!value || seen.has(value))continue;
+      seen.add(value);
+      section.append(new Option(value.length>55?value.slice(0,52)+'…':value,value));
+    }
+    if(section.children.length)picker.append(section);
+  }
+  const dashboard=state.dashboard;
+  if(dashboard?.activeProject?.id===state.activeProjectId){
+    const research=dashboard.research?.payload;
+    group('فرص التميّز · Differentiation',research?.differentiationOpportunities);
+    group('زوايا البيع · Selling angles',research?.sellingAngles);
+    group('الإعلانات · Ads',(dashboard.outputs||[]).filter(o=>o.type==='ad-pack')
+      .flatMap(o=>o.payload?.variants||[]).map(v=>v?.headline));
+    group('المنتجات · Products',(dashboard.products||[]).map(p=>p.name));
+  }
+  picker.disabled=!seen.size;
+  picker.onchange();
+}
+$('offerIdeas').onchange=()=>{
+  const picker=$('offerIdeas');
+  $('ideaPreview').textContent=picker.disabled?'لا اقتراحات محفوظة · No saved ideas':picker.value;
+  $('applyIdea').disabled=!picker.value || picker.value.length>500;
+  if(picker.value.length>500)$('ideaPreview').textContent+=' (أكثر من 500 حرف · Over 500 characters)';
+};
+$('applyIdea').onclick=()=>{
+  const value=$('offerIdeas').value;
+  if(!value || value.length>500 || leadProject!==state.activeProjectId)return;
+  if(leadFields.offer.value && leadFields.offer.value!==value &&
+     !confirm('استبدال العرض الحالي؟ Replace current offer?'))return;
+  leadFields.offer.value=value;
+  $('leadResult').textContent='راجع العرض وأعد إعداد المسودة · Review offer and regenerate draft';
+  leadFields.offer.focus();
+};
 function editLead(row){
   leadForm.reset();
   $('leadResult').textContent='';
+  refreshOfferIdeas();
   const headline=state.dashboard?.outputs?.find(o=>o.type==='ad-pack')?.payload?.variants?.[0]?.headline;
   leadFields.offer.value=String(headline||state.products?.[0]?.name||activeProject()?.name||'').slice(0,500);
   if(row) for(const key of ['company','email','offer','stage','draft','notes','source','campaign']) leadFields[key].value=row[key];
@@ -1050,6 +1096,7 @@ $('newLead').onclick=()=>editLead();
 function prepareLeadDraft(ar){
   const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
   if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض.';return;}
+  if(leadFields.draft.value.trim() && !confirm('استبدال المسودة الحالية؟ Replace current draft?'))return;
   if($('draftPurpose').value==='follow'){
     leadFields.draft.value=ar?
       'مرحباً فريق '+company+'، أتواصل معكم مجدداً بخصوص «'+offer+'». هل لديكم أسئلة عن التفاصيل أو التكلفة؟':
