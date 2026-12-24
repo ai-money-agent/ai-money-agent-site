@@ -1144,6 +1144,7 @@ $('applyIdea').onclick=()=>{
   if(!value || value.length>500 || leadProject!==state.activeProjectId)return;
   if(leadFields.offer.value && leadFields.offer.value!==value &&
      !confirm(leadMessage('replaceOffer')))return;
+  invalidateAssessment();
   leadFields.offer.value=value;
   checkDraft();
   setOrigin($('offerIdeas').selectedOptions[0].parentElement.dataset.origin);
@@ -1498,6 +1499,75 @@ $('findCompanies').onclick=async()=>{
   finally{if(leadProject===id)$('findCompanies').disabled=false;}
 };
 
+// Temporary assessment inputs are unnamed and excluded from saved leads.
+const assessmentPanel=document.createElement('details');
+function assessmentLabel(tag,ar,en){
+  const el=document.createElement(tag);
+  el.textContent=ar;
+  el.dataset.en=en;
+  assessmentPanel.append(el);
+  return el;
+}
+assessmentLabel('summary','تحليل احتياج العميل ومقارنة العرض','Customer fit and offer comparison');
+assessmentLabel('small','تحليل مؤقت يعتمد على ما تكتبه فقط. لا تدخل بيانات شخصية.','Temporary analysis of your inputs only. Omit personal information.');
+function assessmentField(ar,en,maxLength){
+  const field=document.createElement('textarea');
+  field.dir='auto';
+  field.maxLength=maxLength;
+  assessmentLabel('label',ar,en).append(field);
+  return field;
+}
+const needField=assessmentField('ماذا يحتاج العميل؟','What does the customer need?',350);
+const rivalField=assessmentField('عرض المنافس وسعره إن توفّر','Competing offer and price, if known',500);
+const assessButton=assessmentLabel('button','تحليل بالذكاء الاصطناعي','Analyze with AI');
+assessButton.type='button';
+const assessmentResult=document.createElement('div');
+assessmentResult.setAttribute('role','status');
+assessmentResult.style.whiteSpace='pre-wrap';
+assessmentResult.style.overflowWrap='anywhere';
+assessmentPanel.append(assessmentResult);
+leadFields.stage.closest('label').after(assessmentPanel);
+let assessmentRevision=0;
+function invalidateAssessment(){
+  assessmentRevision++;
+  assessmentResult.textContent='';
+}
+leadForm.addEventListener('reset',()=>{
+  invalidateAssessment();
+  assessmentPanel.open=false;
+});
+for(const field of [needField,rivalField,leadFields.stage,leadFields.offer,leadFields.company]){
+  field.addEventListener('input',invalidateAssessment);
+}
+assessButton.onclick=async()=>{
+  const projectId=leadProject;
+  if(!projectId || projectId!==state.activeProjectId || assessButton.disabled)return;
+  const offer=leadFields.offer.value.trim(),need=needField.value.trim();
+  const alternative=rivalField.value.trim(),stage=leadFields.stage.value;
+  const show=value=>{assessmentResult.textContent=value;};
+  if(!offer||!need)return show(leadText('أدخل عرضك واحتياج العميل.','Enter your offer and customer need.'));
+  if(!state.health?.v2AiReady)return show(leadText('الذكاء الاصطناعي غير مفعّل. لم تُرسل البيانات.','AI is disabled. No data sent.'));
+  if(!confirm(leadText('إرسال العرض والاحتياج وعرض المنافس والمرحلة لمزوّد الذكاء الاصطناعي؟ قد تُحتسب رسوم.','Send the offer, need, alternative and stage to the AI provider? Charges may apply.')))return;
+  const revision=++assessmentRevision;
+  const current=()=>revision===assessmentRevision && projectId===leadProject && projectId===state.activeProjectId;
+  assessButton.disabled=true;
+  show(leadText('جارٍ التحليل…','Analyzing…'));
+  try{
+    const {assessment:a}=await api('/api/v2/leads/assessment',{method:'POST',body:JSON.stringify({
+      projectId,offer,need,alternative,stage,language:leadEnglish?'en':'ar',confirmLive:true
+    })});
+    if(!current())return;
+    show([
+      leadText('مدى ملاءمة العرض','Offer fit'),a.fit,'',
+      leadText('مقارنة المنافس','Comparison'),alternative?a.comparison:leadText('لم تدخل عرضاً للمقارنة.','No alternative provided.'),'',
+      leadText('سؤال للتحقق','Question to verify'),a.question,'',
+      leadText('الخطوة المقترحة','Suggested next step'),a.nextStep
+    ].join('\n'));
+  }catch{
+    if(current())show(leadText('تعذّر إكمال التحليل.','Analysis could not be completed.'));
+  }finally{assessButton.disabled=false;}
+};
+
 const leadsPanel=document.querySelector('[data-view-panel="leads"]');
 const translatedLabels=Array.from(leadsPanel.querySelectorAll('[data-en]'),el=>({
   node:el.firstChild,original:el.firstChild.textContent,english:el.dataset.en
@@ -1505,6 +1575,7 @@ const translatedLabels=Array.from(leadsPanel.querySelectorAll('[data-en]'),el=>(
 function setLeadLanguage(english){
   const result=$('leadResult');
   const key=Object.keys(leadMessages).find(k=>leadMessage(k)===result.textContent);
+  invalidateAssessment();
   leadEnglish=english;
   if(key)result.textContent=leadMessage(key);
   checkDraft();
