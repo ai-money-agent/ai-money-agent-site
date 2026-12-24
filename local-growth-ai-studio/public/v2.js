@@ -973,6 +973,25 @@ boot();
 
 
 let leadEnglish=false;
+const leadMessages={
+  discard: ['تجاهل التغييرات غير المحفوظة؟', 'Discard unsaved changes?'],
+  replaceOffer: ['استبدال العرض الحالي؟', 'Replace current offer?'],
+  regenerate: ['راجع العرض وأعد إعداد المسودة', 'Review offer and regenerate draft'],
+  saved: ['تم الحفظ', 'Saved'],
+  earlier: ['تم حفظ النسخة السابقة', 'Earlier version saved'],
+  required: ['أدخل اسم الشركة والعرض.', 'Enter the company and offer.'],
+  replaceDraft: ['استبدال مسودة اللغة المختارة؟', 'Replace the draft in the selected language?'],
+  review: ['راجع المسودة ثم احفظها.', 'Review and save the draft.'],
+  prepare: ['أعدّ المسودة أولاً.', 'Prepare a draft first.'],
+  copy: ['هل راجعت المستلم والعرض وتريد نسخ النص الحالي؟', 'Copy this draft after checking recipient and offer?'],
+  copied: ['تم نسخ المسودة.', 'Draft copied.'],
+  selectText: ['اضغط على النص المحدد لنسخه.', 'Tap the selection to copy.'],
+  changed: ['تعديل غير محفوظ', 'Unsaved change'],
+  search: ['قد يستهلك البحث رصيد مزوّد الخدمة. هل تريد المتابعة؟', 'Search may use provider credits. Continue?'],
+};
+function leadText(ar,en){return leadEnglish?en:ar;}
+function leadMessage(key){return leadText(...leadMessages[key]);}
+
 const leadForm=$('leadForm'), leadFields=leadForm.elements;
 let stageFilter='';
 let leadRevision=0, leadProject=null;
@@ -1002,7 +1021,7 @@ function leadChanged(){
   return savedLeadSnapshot!==null && savedLeadSnapshot!==leadSnapshot();
 }
 function allowLeadReset(){
-  return !leadChanged() || confirm('تجاهل التغييرات غير المحفوظة؟ Discard unsaved changes?');
+  return !leadChanged() || confirm(leadMessage('discard'));
 }
 window.addEventListener('beforeunload',event=>{
   if(leadChanged()){event.preventDefault();event.returnValue=true;}
@@ -1123,11 +1142,11 @@ $('applyIdea').onclick=()=>{
   const value=$('offerIdeas').value;
   if(!value || value.length>500 || leadProject!==state.activeProjectId)return;
   if(leadFields.offer.value && leadFields.offer.value!==value &&
-     !confirm('استبدال العرض الحالي؟ Replace current offer?'))return;
+     !confirm(leadMessage('replaceOffer')))return;
   leadFields.offer.value=value;
   checkDraft();
   setOrigin($('offerIdeas').selectedOptions[0].parentElement.dataset.origin);
-  $('leadResult').textContent='راجع العرض وأعد إعداد المسودة · Review offer and regenerate draft';
+  $('leadResult').textContent=leadMessage('regenerate');
   leadFields.offer.focus();
 };
 function editLead(row){
@@ -1189,9 +1208,9 @@ async function loadLeads(record){
     else if(leadSnapshot()===submitted){
       resetHistory(record.email);
       savedLeadSnapshot=submitted;
-      $('leadResult').textContent='تم الحفظ · Saved';
+      $('leadResult').textContent=leadMessage('saved');
     }else{
-      $('leadResult').textContent='تم حفظ النسخة السابقة · Earlier version saved';
+      $('leadResult').textContent=leadMessage('earlier');
     }
     leads.sort((a,b)=>(a.followUp||'z').localeCompare(b.followUp||'z'));
     $('leadList').replaceChildren(...leads.map(row=>{
@@ -1230,8 +1249,8 @@ function checkDraft(){
   const needsReview=exists && draftContext()!==draftBaseline;
   $('reviewDraft').hidden=!needsReview;
   $('draftCheck').textContent=!exists?'':!needsReview?'':draftBaseline===null?
-    'راجع المستلم والعرض قبل النسخ · Check recipient and offer before copying':
-    'تغيّر النص أو بيانات الرسالة. راجعها أو أعد إعدادها. · Draft or details changed. Review or regenerate.';
+    leadText('راجع المستلم والعرض قبل النسخ','Check recipient and offer before copying'):
+    leadText('تغيّر النص أو بيانات الرسالة. راجعها أو أعد إعدادها.','Draft or details changed. Review or regenerate.');
   return needsReview;
 }
 function markDraftReviewed(){
@@ -1243,10 +1262,10 @@ leadForm.addEventListener('input',checkDraft);
 leadForm.addEventListener('change',checkDraft);
 function prepareLeadDraft(ar){
   const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
-  if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض. / Enter the company and offer.';return;}
+  if(!company || !offer){$('leadResult').textContent=leadMessage('required');return;}
   const target=ar?'ar':'en';
   const existing=target===draftLanguage?leadFields.draft.value:otherDraft;
-  if(existing.trim() && !confirm('استبدال مسودة اللغة المختارة؟ Replace the draft in the selected language?'))return;
+  if(existing.trim() && !confirm(leadMessage('replaceDraft')))return;
   switchDraft(target);
   const name=leadFields.contactName.value.trim();
   const greeting=ar?'مرحباً '+(name||'فريق '+company)+'،':'Hello '+(name||company+' team')+',';
@@ -1265,7 +1284,7 @@ function prepareLeadDraft(ar){
   }
   leadFields.draft.value=[greeting,opening,body].filter(Boolean).join('\n\n');
   markDraftReviewed();
-  $('leadResult').textContent='راجع المسودة ثم احفظها. / Review and save the draft.';
+  $('leadResult').textContent=leadMessage('review');
 }
 $('draftAr').onclick=()=>prepareLeadDraft(true);
 $('draftEn').onclick=()=>prepareLeadDraft(false);
@@ -1282,14 +1301,14 @@ $('leadSearch').onsubmit=e=>{
 };
 $('copyDraft').onclick=async()=>{
   const field=leadFields.draft;
-  if(!field.value.trim()){ $('leadResult').textContent='أعدّ المسودة أولاً. / Prepare a draft first.';return; }
+  if(!field.value.trim()){ $('leadResult').textContent=leadMessage('prepare');return; }
   try{
-    if(checkDraft() && !confirm('هل راجعت المستلم والعرض وتريد نسخ النص الحالي؟ Copy this draft after checking recipient and offer?'))return;
+    if(checkDraft() && !confirm(leadMessage('copy')))return;
     await navigator.clipboard.writeText(field.value);
-    $('leadResult').textContent='تم نسخ المسودة. / Draft copied.';
+    $('leadResult').textContent=leadMessage('copied');
   }catch{
     field.select();
-    $('leadResult').textContent='اضغط على النص المحدد لنسخه. / Tap the selection to copy.';
+    $('leadResult').textContent=leadMessage('selectText');
   }
 };
 let selectedOffer=null;
@@ -1313,7 +1332,7 @@ function compareOffers(rows){
     title.dir='auto';
     title.textContent=offer;
     const counts=document.createElement('span');
-    counts.textContent='عملاء · Leads '+stats.total+' | مواعيد · Meetings '+stats.meetings+' | تم البيع · Won '+stats.won;
+    counts.textContent=leadText('عملاء ','Leads ')+stats.total+leadText(' | مواعيد ',' | Meetings ')+stats.meetings+leadText(' | تم البيع ',' | Won ')+stats.won;
     row.append(title,counts);
     row.onclick=()=>{
       selectedOffer=offer===selectedOffer?null:offer;
@@ -1363,7 +1382,7 @@ function filterLeads(){
       (filter&&filter!==bucket)||!button.textContent.toLowerCase().includes(term);
     if(!button.hidden)count++;
   }
-  $('matchCount').textContent=count?'النتائج · Matches '+count:'لا نتائج · No matches';
+  $('matchCount').textContent=count?leadText('النتائج ','Matches ')+count:leadText('لا نتائج','No matches');
 }
 $('leadFilter').oninput=filterLeads;
 $('followFilter').onchange=filterLeads;
@@ -1378,13 +1397,13 @@ $('quickFollow').onclick=event=>{
   date.setDate(date.getDate()+days);
   date.setHours(10,0,0,0);
   leadFields.followUp.value=days?new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16):'';
-  $('leadResult').textContent='تعديل غير محفوظ · Unsaved change';
+  $('leadResult').textContent=leadMessage('changed');
 };
 $('findCompanies').onclick=async()=>{
   const query=$('leadSearch').elements.q.value.trim(), id=leadProject;
   const message=$('lookupMessage'), matches=$('companyMatches');
   if(query.length<3){message.textContent='أدخل النشاط والمنطقة أولاً. / Enter an industry and area.';return;}
-  if(!id || id!==state.activeProjectId || !confirm('قد يستهلك البحث رصيد مزوّد الخدمة. هل تريد المتابعة؟'))return;
+  if(!id || id!==state.activeProjectId || !confirm(leadMessage('search')))return;
   matches.replaceChildren();
   message.textContent='جارٍ البحث… / Searching…';
   $('findCompanies').disabled=true;
@@ -1415,7 +1434,11 @@ const translatedLabels=Array.from(leadsPanel.querySelectorAll('[data-en]'),el=>(
   node:el.firstChild,original:el.firstChild.textContent,english:el.dataset.en
 }));
 function setLeadLanguage(english){
+  const result=$('leadResult');
+  const key=Object.keys(leadMessages).find(k=>leadMessage(k)===result.textContent);
   leadEnglish=english;
+  if(key)result.textContent=leadMessage(key);
+  checkDraft();
   leadsPanel.lang=english?'en':'ar';
   leadsPanel.dir=english?'ltr':'rtl';
   $('leadLocale').textContent=english?'العربية':'English';
