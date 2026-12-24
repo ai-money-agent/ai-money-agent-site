@@ -382,6 +382,10 @@
           </article>
           <form id="leadForm" class="panel">
             <h3>بيانات العميل</h3>
+            <details id="leadHistory" hidden>
+              <summary>آخر 30 تغييراً · Recent history</summary>
+              <ol id="historyItems" dir="auto"></ol>
+            </details>
             <label>اسم الحملة<input name="campaign" list="campaignNames" maxlength="80" placeholder="مثلاً متاجر بيروت"></label>
             <datalist id="campaignNames"></datalist>
             <label>الشركة<input name="company" maxlength="120" required></label>

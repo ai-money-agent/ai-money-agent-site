@@ -192,6 +192,17 @@ try {
     const updated={...changedLead,stage};
     assert.deepEqual((await (await post(leadsPath,updated)).json()).leads,[updated]);
   }
+  const historyPath='/api/v2/leads/history?projectId='+project.id;
+  const historyInput={email:lead.email};
+  assert.equal((await postAs(historyPath,historyInput,secondCookie)).status,404);
+  await post(leadsPath,{...changedLead,stage:'won',notes:'private'});
+  await post(leadsPath,{...changedLead,stage:'won',followUp:''});
+  const history=(await (await post(historyPath,historyInput)).json()).events;
+  assert.deepEqual(history.map(e=>e.stage),['won','won','contacted','meeting','new']);
+  assert.equal(history[0].followUp,'');
+  assert.equal(history[1].followUp,changedLead.followUp);
+  assert.deepEqual(Object.keys(history[0]).sort(),['campaign','followUp','recorded','stage']);
+  assert.deepEqual((await (await post(historyPath,{email:'other@example.org'})).json()).events,[]);
   const disabledSearch=await post('/api/v2/research/market',{projectId:project.id,productName:'دفتر أنشطة للأطفال',country:'لبنان',audience:'الأطفال',businessType:'digital'});
   assert.equal(disabledSearch.status,200);
   const disabledSearchBody=(await disabledSearch.json()).search;

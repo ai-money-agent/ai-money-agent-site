@@ -344,11 +344,23 @@ async function api(req, res, url) {
     const search=await searchMarketSources({...marketSearchConfig,query:query+' official business websites and company contact pages only'});
     return json(res,200,{ok:true,search});
   }
-  if (url.pathname === '/api/v2/leads' && ['GET','POST'].includes(req.method)) {
+  const readHistory=url.pathname==='/api/v2/leads/history' && req.method==='POST';
+  if (readHistory || (url.pathname === '/api/v2/leads' && ['GET','POST'].includes(req.method))) {
     const {id} = projectOrFail(url.searchParams.get('projectId'));
     workspace.db.exec(`CREATE TABLE IF NOT EXISTS studio_leads (
       account TEXT, project TEXT, email TEXT, company TEXT, offer TEXT,
       draft TEXT, stage TEXT, updated INTEGER, PRIMARY KEY(account,project,email))`);
+    workspace.db.exec(`CREATE TABLE IF NOT EXISTS studio_lead_history (
+      seq INTEGER PRIMARY KEY, account TEXT, project TEXT, email TEXT,
+      stage TEXT, followUp TEXT, campaign TEXT, recorded INTEGER);
+      CREATE INDEX IF NOT EXISTS history_by_lead ON studio_lead_history(account,project,email,seq);`);
+    if(readHistory){
+      const body=await readBody(req);
+      const email=text(body.email,254,'Email').toLowerCase();
+      const events=workspace.db.prepare(`SELECT stage,followUp,campaign,recorded FROM studio_lead_history
+        WHERE account=? AND project=? AND email=? ORDER BY seq DESC LIMIT 30`).all(v2Account,id,email);
+      return json(res,200,{ok:true,events});
+    }
     const columns=workspace.db.prepare('PRAGMA table_info(studio_leads)').all();
     for(const key of ['followUp','source','notes','campaign','contactName','openingAr','openingEn','offerOrigin']){
       if(!columns.some(c=>c.name===key)) workspace.db.exec(`ALTER TABLE studio_leads ADD COLUMN ${key} TEXT NOT NULL DEFAULT ''`);
@@ -366,15 +378,24 @@ async function api(req, res, url) {
       if (!['new','contacted','interested','meeting','won','closed'].includes(body.stage)) throw failure('Invalid stage.',400);
       const origin=body.offerOrigin??'';
       if(!['','manual','product','project','ad','angle','difference'].includes(origin))throw failure('Invalid offer origin.',400);
-      workspace.db.prepare(`INSERT INTO studio_leads(account,project,email,company,offer,draft,stage,updated,followUp,source,notes,campaign,contactName,openingAr,openingEn,offerOrigin) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
-        ON CONFLICT(account,project,email) DO UPDATE SET company=excluded.company,
-        offer=excluded.offer,draft=excluded.draft,stage=excluded.stage,updated=excluded.updated,
-        followUp=excluded.followUp,source=excluded.source,notes=excluded.notes,campaign=excluded.campaign,
-        contactName=excluded.contactName,openingAr=excluded.openingAr,openingEn=excluded.openingEn,offerOrigin=excluded.offerOrigin`)
-        .run(v2Account,id,email,text(body.company,120,'Company'),text(body.offer,500,'Offer'),
-          text(body.draft,4000,'Draft',0),body.stage,Date.now(),followUp,source,notes,text(body.campaign??'',80,'Campaign',0),
-          text(body.contactName??'',100,'Contact name',0),text(body.openingAr??'',400,'Arabic opening',0),
-          text(body.openingEn??'',400,'English opening',0),origin);
+      workspace.transaction(()=>{
+        const previous=workspace.db.prepare(`SELECT stage,followUp,campaign FROM studio_leads
+          WHERE account=? AND project=? AND email=?`).get(v2Account,id,email);
+        const campaign=text(body.campaign??'',80,'Campaign',0);
+        workspace.db.prepare(`INSERT INTO studio_leads(account,project,email,company,offer,draft,stage,updated,followUp,source,notes,campaign,contactName,openingAr,openingEn,offerOrigin) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+          ON CONFLICT(account,project,email) DO UPDATE SET company=excluded.company,
+          offer=excluded.offer,draft=excluded.draft,stage=excluded.stage,updated=excluded.updated,
+          followUp=excluded.followUp,source=excluded.source,notes=excluded.notes,campaign=excluded.campaign,
+          contactName=excluded.contactName,openingAr=excluded.openingAr,openingEn=excluded.openingEn,offerOrigin=excluded.offerOrigin`)
+          .run(v2Account,id,email,text(body.company,120,'Company'),text(body.offer,500,'Offer'),
+            text(body.draft,4000,'Draft',0),body.stage,Date.now(),followUp,source,notes,campaign,
+            text(body.contactName??'',100,'Contact name',0),text(body.openingAr??'',400,'Arabic opening',0),
+            text(body.openingEn??'',400,'English opening',0),origin);
+        if(!previous || previous.stage!==body.stage || previous.followUp!==followUp || previous.campaign!==campaign){
+          workspace.db.prepare(`INSERT INTO studio_lead_history(account,project,email,stage,followUp,campaign,recorded)
+            VALUES(?,?,?,?,?,?,?)`).run(v2Account,id,email,body.stage,followUp,campaign,Date.now());
+        }
+      });
     }
     const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage,followUp,source,notes,campaign,contactName,openingAr,openingEn,offerOrigin FROM studio_leads
       WHERE account=? AND project=? ORDER BY updated DESC,email`).all(v2Account,id);

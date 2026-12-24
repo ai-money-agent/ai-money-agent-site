@@ -988,7 +988,39 @@ function allowLeadReset(){
 window.addEventListener('beforeunload',event=>{
   if(leadChanged()){event.preventDefault();event.returnValue=true;}
 });
+let historyVersion=0;
+function resetHistory(email){
+  historyVersion++;
+  $('leadHistory').open=false;
+  $('leadHistory').hidden=!email;
+  $('historyItems').replaceChildren();
+}
+leadFields.email.addEventListener('input',()=>resetHistory());
+$('leadHistory').ontoggle=async()=>{
+  const version=++historyVersion;
+  if(!$('leadHistory').open || !leadProject)return;
+  const root=$('historyItems');
+  root.textContent='تحميل · Loading…';
+  try{
+    const {events}=await api('/api/v2/leads/history?projectId='+encodeURIComponent(leadProject),
+      {method:'POST',body:JSON.stringify({email:leadFields.email.value})});
+    if(version!==historyVersion)return;
+    root.textContent=events.length?'':'لا تغييرات مسجلة · No recorded changes';
+    const labels={new:'New',contacted:'Contacted',interested:'Interested',meeting:'Meeting',won:'Won',closed:'Closed'};
+    for(const event of events){
+      const li=document.createElement('li');
+      const stage=Array.from(leadFields.stage.options).find(o=>o.value===event.stage);
+      const date=new Date(event.recorded).toLocaleString();
+      const next=event.followUp?new Date(event.followUp).toLocaleString():'—';
+      li.textContent=[stage?.textContent,labels[event.stage],date,event.campaign,'المتابعة / Follow-up '+next].filter(Boolean).join(' · ');
+      root.append(li);
+    }
+  }catch{
+    if(version===historyVersion)root.textContent='تعذر التحميل · Could not load history';
+  }
+};
 function clearLeads(){
+  resetHistory();
   draftBaseline=null;
   savedLeadSnapshot=null;
   leadRevision++;
@@ -1093,6 +1125,7 @@ function editLead(row){
   }
   draftBaseline=null;
   checkDraft();
+  resetHistory(row?.email);
   savedLeadSnapshot=leadSnapshot();
   return true;
 }
@@ -1124,6 +1157,7 @@ async function loadLeads(record){
     selector.value=previous && record ? record.campaign : '';
     if(!record) editLead();
     else if(leadSnapshot()===submitted){
+      resetHistory(record.email);
       savedLeadSnapshot=submitted;
       $('leadResult').textContent='تم الحفظ · Saved';
     }else{
