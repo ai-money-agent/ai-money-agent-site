@@ -71,3 +71,50 @@ test('Review consent, minimize data, ignore stale responses and clear on reset',
   const later=button.onclick();state.activeProjectId='other';await later;
   assert.doesNotMatch(out.textContent,/Fit/);
 });
+
+test('Competitor lookup and local ad draft stay separate from private records',async()=>{
+  class Node {
+    children=[];style={};dataset={};value='';
+    append(...nodes){for(const node of nodes){node.parentElement=this;this.children.push(node)}}
+    addEventListener(name,fn){this[name]=fn}
+    replaceChildren(){this.children=[]}
+    insertBefore(){} closest(){return this} after(){} setAttribute(){} focus(){} select(){}
+  }
+  const state={activeProjectId:'mine',health:{}},fields={company:new Node(),stage:new Node(),offer:new Node()};
+  fields.company.value='Private Company';
+  fields.offer.value='Bakery delivery';
+  let accepted=false;
+  const requests=[];
+  const api=async(path,options)=>{
+    requests.push([path,JSON.parse(options.body)]);
+    return {search:{sources:[
+      {url:'javascript:alert(1)'},{url:'https://a:b@example.org'},
+      {url:'https://example.org',excerpt:'Unverified price'},
+      {url:'https://example.org/',excerpt:'duplicate'}
+    ]}};
+  };
+  const init=Function('document','leadFields','leadForm','state','confirm','api',`
+    const leadText=(ar,en)=>en,leadEnglish=true,leadProject='mine';
+    ${client.slice(client.indexOf('const assessmentPanel='),client.indexOf('const leadsPanel='))}
+    ${client.slice(client.indexOf('const topicField='),client.indexOf('const translatedLabels='))}
+    return {topicField,regionField,findOffers,sourceList,rivalField,difference,adCopy,draftAd};
+  `);
+  const x=init({createElement:()=>new Node()},fields,new Node(),state,()=>accepted,api);
+  x.topicField.value='Bakery';x.regionField.value='Lebanon';
+  await x.findOffers.onclick();assert.match(x.sourceList.textContent,/disabled/);
+  state.health.marketSearchAvailable=true;
+  await x.findOffers.onclick();assert.equal(requests.length,0);
+  accepted=true;
+  const pending=x.findOffers.onclick();fields.company.input();await pending;
+  assert.equal(x.sourceList.children.length,0);
+  await x.findOffers.onclick();
+  assert.deepEqual(requests[1],['/api/v2/research/market',{projectId:'mine',productName:'Bakery',country:'Lebanon',marketScope:'local',businessType:'service'}]);
+  assert.equal(x.sourceList.children.length,1);
+  const use=x.sourceList.children[0].children[2];
+  use.onclick();assert.equal(x.rivalField.value,'example.org — Unverified price');
+  x.difference.value='Open daily';x.draftAd.onclick();
+  assert.equal(x.adCopy.value,'Bakery delivery\n\nOpen daily\n\nMessage us for details.');
+  assert.equal(requests.length,2);
+  accepted=false;x.adCopy.value='Edited';x.draftAd.onclick();assert.equal(x.adCopy.value,'Edited');
+  state.activeProjectId='other';x.rivalField.value='';use.onclick();assert.equal(x.rivalField.value,'');
+});
