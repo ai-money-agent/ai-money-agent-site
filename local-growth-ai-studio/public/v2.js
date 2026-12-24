@@ -265,11 +265,13 @@ async function runRecipe(recipe) {
 }
 
 async function loadWorkspace(showLoading=true) {
+  const previousInkProject=state.dashboard?.activeProject?.id;
   if(showLoading) notice('Loading workspace…');
   await refreshProjects();
   restoreFactoryDraft();
   const query=state.activeProjectId?`?projectId=${encodeURIComponent(state.activeProjectId)}`:'';
   state.dashboard=await api('/api/v2/dashboard'+query);
+  if(previousInkProject && previousInkProject!==state.activeProjectId)clearInk?.();
   state.factoryAssets=state.activeProjectId?(await api('/api/v2/factory/assets'+query)).assets||[]:[];
   const savedPlan=state.activeProjectId?await api('/api/v2/launch/plan'+query):{plan:null};
   state.launchPlan=savedPlan.plan||null;
@@ -964,6 +966,7 @@ $('signOutButton').addEventListener('click',async()=>{
     $('studioApp').classList.add('hidden');
     $('loginPanel').classList.remove('hidden');
     state.activeProjectId=null;
+    clearInk?.();
     clearLeads();
     notice('You are signed out.','success');
   }catch(err){notice(err.message,'error');}
@@ -1689,3 +1692,128 @@ $('leadLocale').onclick=()=>{
 let preferredLeadLanguage='ar';
 try{preferredLeadLanguage=localStorage.getItem('studio.leads.language')||'ar';}catch{}
 setLeadLanguage(preferredLeadLanguage==='en');
+
+// Local whiteboard renderer. No remote resources or paid generation.
+function mountInk(anchor) {
+  if(!anchor?.after) return;
+  const box=document.createElement('section');
+  box.className='card ink'; box.dir='rtl';
+  box.innerHTML=`<header><strong>شريكي العبقري · سبورة الريلز</strong><b>9:16</b></header>
+  <div class="ink-grid"><canvas width="720" height="1280" aria-label="معاينة المشهد"></canvas>
+  <div><p>كل سطر مشهد مستقل. عدّل النص ثم شغّل المعاينة أو نزّل فيديو صامتاً.</p>
+  <button type="button" data-import>استيراد مشاهد الريل</button>
+  <textarea dir="auto" aria-label="نصوص المشاهد" rows="5" placeholder="اكتب فكرتك هنا"></textarea>
+  <label>الرسم<select><option>فكرة</option><option>منتج</option><option>نمو</option><option>إنجاز</option></select></label>
+  <label>ثوانٍ لكل مشهد<select><option>3</option><option>4</option><option>5</option><option>2</option></select></label>
+  <label>لون القلم<input type="color" value="#087c70"></label>
+  <div class="ink-actions"><button type="button" data-play>تشغيل</button><button type="button" data-save>تصدير WebM</button></div>
+  <output aria-live="polite"></output><a hidden download="studio-reel.webm">تنزيل الفيديو ↓</a></div></div>`;
+  anchor.after(box);
+  const q=s=>box.querySelector(s), canvas=q('canvas'), ctx=canvas.getContext('2d');
+  const input=q('textarea'), [art,duration]=box.querySelectorAll('select'), pen=q('input');
+  const play=q('[data-play]'), save=q('[data-save]'), info=q('output'), link=q('a');
+  const drawings=[
+    ['M300 482 C300 421 241 418 241 325 C241 167 479 167 479 325 C479 418 420 421 420 482 Z','M316 509 H404 M331 537 H389','M360 478 V361 L321 323 M360 361 L399 323','M360 154 V120 M193 204 L162 173 M527 204 L558 173 M191 335 H147 M529 335 H573'],
+    ['M360 182 L540 267 V468 L360 555 L180 468 V267 Z','M180 267 L360 355 L540 267 M360 355 V555','M265 227 L448 312 V391 L484 374 V295 L300 210'],
+    ['M170 190 V535 H562','M230 477 V416 H278 V477 Z M336 477 V353 H384 V477 Z M442 477 V292 H490 V477 Z','M211 354 L330 239 L391 275 L531 134 M460 134 H531 V205'],
+    ['M535 353 A175 175 0 1 1 360 178 Q413 178 448 201','M267 342 L347 422 L543 201']
+  ];
+  const shapes=drawings.map(group=>group.map(d=>{
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    path.setAttribute('d',d);return [new Path2D(d),path.getTotalLength()];
+  }));
+  let frame=0,record=null,url='',generation=0;
+  function lines(s){
+    ctx.font='bold 52px sans-serif';
+    const result=[];let row='';
+    for(const word of s.split(/\s+/)){
+      if(row && ctx.measureText(row+' '+word).width>590){result.push(row);row='';}
+      row+=(row?' ':'')+word;
+    }
+    return [...result,row];
+  }
+  function draw(items,index,t){
+    const c=ctx,color=pen.value;
+    c.fillStyle='#fffaf0';c.fillRect(0,0,720,1280);
+    c.fillStyle='#ebe6db';
+    for(let x=24;x<720;x+=32)for(let y=24;y<1280;y+=32)c.fillRect(x,y,3,3);
+    c.fillStyle=color;c.font='bold 25px monospace';c.textAlign='left';c.direction='ltr';
+    c.fillText(String(index+1).padStart(2,'0')+'   /   '+String(items.length).padStart(2,'0'),58,85);
+    const group=shapes[(art.selectedIndex+index)%4];
+    c.lineWidth=14;c.lineCap='round';c.lineJoin='round';
+    group.forEach(([path,len],i)=>{
+      const part=Math.min(1,Math.max(0,t*2*group.length-i));
+      if(!part)return;
+      c.strokeStyle=i===0?'#182f43':color;c.setLineDash([len*part,len+4]);c.stroke(path);
+    });
+    c.setLineDash([]);c.textAlign='center';c.fillStyle='#182f43';
+    const rows=lines(items[index]||'شريكي العبقري');
+    rows.forEach((row,j)=>{
+      c.direction=/[ء-ي]/.test(row)?'rtl':'ltr';
+      c.globalAlpha=Math.min(1,Math.max(0,(t-.15-j*.055)*6));
+      c.fillText(row,360,842+(j-(rows.length-1)/2)*74+18*(1-c.globalAlpha),590);
+    });
+    c.globalAlpha=1;c.fillStyle=color;
+    c.fillRect(60,1170,600*(index+t)/Math.max(1,items.length),10);
+  }
+  function reset(){
+    generation++;cancelAnimationFrame(frame);frame=0;
+    if(record?.state==='recording')record.stop();
+    record=null;
+    if(url)URL.revokeObjectURL(url);
+    url='';link.hidden=true;link.removeAttribute('href');play.textContent='تشغيل';
+    const items=input.value.split('\n').map(s=>s.trim()).filter(Boolean);
+    const invalid=!items.length||items.length>12||items.some(s=>Array.from(s).length>72);
+    play.disabled=invalid;save.disabled=invalid||!window.MediaRecorder||!canvas.captureStream;
+    info.textContent=invalid?'أدخل من ١ إلى ١٢ مشهداً، بحد أقصى ٧٢ حرفاً للسطر.':items.length+' مشاهد · '+items.length*Number(duration.value)+' ثوانٍ';
+    if(!invalid&&save.disabled)info.textContent+=' · التصدير غير مدعوم هنا';
+    draw(items,0,1);return items;
+  }
+  function run(exporting){
+    const items=reset(),id=generation,ms=Number(duration.value)*1000;
+    if(play.disabled)return;
+    if(exporting){
+      const chunks=[];let stream;
+      try{
+        stream=canvas.captureStream(30);
+        const rec=new MediaRecorder(stream,{mimeType:'video/webm'});record=rec;
+        rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+        rec.onstop=()=>{
+          stream.getTracks().forEach(t=>t.stop());
+          if(id!==generation)return;
+          if(!chunks.length){info.textContent='تعذّر التسجيل';return;}
+          url=URL.createObjectURL(new Blob(chunks,{type:'video/webm'}));
+          link.href=url;link.hidden=false;info.textContent='الفيديو جاهز';
+        };
+        rec.onerror=()=>{if(id===generation){reset();info.textContent='تعذّر التسجيل';}};
+        draw(items,0,0);rec.start();info.textContent='جارٍ التسجيل، أبقِ الصفحة مفتوحة';
+      }catch{stream?.getTracks().forEach(t=>t.stop());info.textContent='تعذّر التصدير في هذا المتصفح';return;}
+    }
+    play.textContent='إيقاف';save.disabled=true;
+    const start=performance.now();
+    function tick(now){
+      const pos=Math.max(0,now-start)/ms;
+      if(pos>=items.length){
+        draw(items,items.length-1,1);frame=0;play.textContent='تشغيل';
+        save.disabled=!window.MediaRecorder||!canvas.captureStream;
+        if(exporting)record.stop();return;
+      }
+      draw(items,Math.floor(pos),pos%1);frame=requestAnimationFrame(tick);
+    }
+    frame=requestAnimationFrame(tick);
+  }
+  box.oninput=reset;
+  play.onclick=()=>frame?reset():run(false);save.onclick=()=>run(true);
+  const transfer=q('[data-import]');
+  transfer.onclick=()=>{
+    const captions=Array.from(anchor.querySelectorAll('.scene small'),el=>el.textContent.trim());
+    if(!captions.some(Boolean)){info.textContent='افتح ريلاً محفوظاً أولاً';return;}
+    if(input.value.trim()&&!confirm('استبدال النص الحالي بمشاهد الريل؟'))return;
+    input.value=captions.join('\n');reset();
+  };
+  transfer.hidden=!anchor.id;
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame)reset();});
+  reset();
+  return ()=>{input.value='';anchor.replaceChildren();reset();};
+}
+const clearInk=mountInk($('reelResult'));
