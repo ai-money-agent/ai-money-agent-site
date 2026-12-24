@@ -972,6 +972,7 @@ boot();
 
 
 
+let leadEnglish=false;
 const leadForm=$('leadForm'), leadFields=leadForm.elements;
 let stageFilter='';
 let leadRevision=0, leadProject=null;
@@ -1051,7 +1052,7 @@ function clearLeads(){
   $('ideaPreview').textContent='';
   $('leadSearch').reset();
   stageFilter='';
-  $('campaignFilter').replaceChildren(new Option('كل الحملات',''));
+  $('campaignFilter').replaceChildren(new Option(leadEnglish?'All campaigns':'كل الحملات',''));
   selectedOffer=null;
   $('originFilter').value='';
   $('offerRows').replaceChildren();
@@ -1063,7 +1064,7 @@ function clearLeads(){
   $('followFilter').value='';
   $('companyMatches').replaceChildren();
   $('findCompanies').disabled=!state.health?.marketSearchAvailable;
-  $('lookupMessage').textContent=state.health?.marketSearchAvailable?'راجع كل موقع قبل إضافته.':'البحث الآلي غير مفعّل. يمكنك استخدام بحث Google اليدوي.';
+  $('lookupMessage').textContent=state.health?.marketSearchAvailable?'راجع كل موقع قبل إضافته. / Review each site before adding it.':'البحث الآلي غير مفعّل. يمكنك استخدام بحث Google اليدوي. / Live search is off. Use Google search manually.';
   $('leadNote').textContent='';
   leadForm.reset();
   $('leadResult').textContent='';
@@ -1167,22 +1168,22 @@ async function loadLeads(record){
   if(!record) clearLeads();
   const id=state.activeProjectId;
   if(!id || (record && leadProject!==id)){
-    $('leadNote').textContent='اختر مشروعاً أولاً.';
+    $('leadNote').textContent='اختر مشروعاً أولاً. / Choose a project first.';
     return;
   }
   const version=++leadRevision;
-  $('leadNote').textContent='جارٍ تحميل السجل…';
+  $('leadNote').textContent='جارٍ تحميل السجل… / Loading leads…';
   try{
     const {leads}=await api('/api/v2/leads?projectId='+encodeURIComponent(id),
       record?{method:'POST',body:JSON.stringify(record)}:{});
     if(version!==leadRevision || id!==state.activeProjectId)return;
     leadProject=id;
-    $('leadNote').textContent=activeProject().name+' · عدد العملاء '+leads.length;
+    $('leadNote').textContent=activeProject().name+' · عدد العملاء / Leads '+leads.length;
     $('leadArea').hidden=false;
     const campaigns=[...new Set(leads.map(row=>row.campaign).filter(Boolean))].sort();
     const selector=$('campaignFilter'), previous=selector.value;
     $('campaignNames').replaceChildren(...campaigns.map(name=>new Option(name,name)));
-    selector.replaceChildren(new Option('كل الحملات',''),...campaigns.map(name=>new Option(name,name)));
+    selector.replaceChildren(new Option(leadEnglish?'All campaigns':'كل الحملات',''),...campaigns.map(name=>new Option(name,name)));
     selector.value=previous && record ? record.campaign : '';
     if(!record) editLead();
     else if(leadSnapshot()===submitted){
@@ -1196,16 +1197,20 @@ async function loadLeads(record){
     $('leadList').replaceChildren(...leads.map(row=>{
       const button=document.createElement('button');
       const stage=Array.from(leadFields.stage.options).find(o=>o.value===row.stage);
-      button.textContent=row.company+' · '+stage.textContent+' · '+row.email;
+      button.updateLabel=()=>{
+        button.textContent=row.company+' · '+stage.textContent+' · '+row.email;
+        if(row.campaign)button.textContent+=' · '+row.campaign;
+        if(button.dataset.follow)button.textContent+=' · '+new Date(row.followUp).toLocaleString(leadEnglish?'en-GB':'ar-LB');
+      };
       button.dataset.stage=row.stage;
       button.dataset.campaign=row.campaign;
       button.dataset.offer=row.offer;
       button.dataset.origin=row.offerOrigin||'unknown';
-      if(row.campaign)button.textContent+=' · '+row.campaign;
       if(row.followUp && !['closed','won'].includes(row.stage)){
         button.dataset.follow=row.followUp;
-        button.textContent+=' · '+new Date(row.followUp).toLocaleString('ar-LB');
+
       }
+      button.updateLabel();
       button.onclick=()=>{if(editLead(row))leadForm.scrollIntoView({block:'start'});};
       return button;
     }));
@@ -1238,7 +1243,7 @@ leadForm.addEventListener('input',checkDraft);
 leadForm.addEventListener('change',checkDraft);
 function prepareLeadDraft(ar){
   const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
-  if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض.';return;}
+  if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض. / Enter the company and offer.';return;}
   const target=ar?'ar':'en';
   const existing=target===draftLanguage?leadFields.draft.value:otherDraft;
   if(existing.trim() && !confirm('استبدال مسودة اللغة المختارة؟ Replace the draft in the selected language?'))return;
@@ -1260,7 +1265,7 @@ function prepareLeadDraft(ar){
   }
   leadFields.draft.value=[greeting,opening,body].filter(Boolean).join('\n\n');
   markDraftReviewed();
-  $('leadResult').textContent='راجع المسودة ثم احفظها.';
+  $('leadResult').textContent='راجع المسودة ثم احفظها. / Review and save the draft.';
 }
 $('draftAr').onclick=()=>prepareLeadDraft(true);
 $('draftEn').onclick=()=>prepareLeadDraft(false);
@@ -1277,14 +1282,14 @@ $('leadSearch').onsubmit=e=>{
 };
 $('copyDraft').onclick=async()=>{
   const field=leadFields.draft;
-  if(!field.value.trim()){ $('leadResult').textContent='أعدّ المسودة أولاً.';return; }
+  if(!field.value.trim()){ $('leadResult').textContent='أعدّ المسودة أولاً. / Prepare a draft first.';return; }
   try{
     if(checkDraft() && !confirm('هل راجعت المستلم والعرض وتريد نسخ النص الحالي؟ Copy this draft after checking recipient and offer?'))return;
     await navigator.clipboard.writeText(field.value);
-    $('leadResult').textContent='تم نسخ المسودة.';
+    $('leadResult').textContent='تم نسخ المسودة. / Draft copied.';
   }catch{
     field.select();
-    $('leadResult').textContent='اضغط على النص المحدد لنسخه.';
+    $('leadResult').textContent='اضغط على النص المحدد لنسخه. / Tap the selection to copy.';
   }
 };
 let selectedOffer=null;
@@ -1328,7 +1333,7 @@ function renderCampaign(){
     (!campaign||b.dataset.campaign===campaign)&&(!origin||b.dataset.origin===origin));
   compareOffers(all);
   const rows=all.filter(b=>selectedOffer===null||b.dataset.offer===selectedOffer);
-  const options=[new Option('الكل',''),...leadFields.stage.options];
+  const options=[new Option(leadEnglish?'All':'الكل',''),...leadFields.stage.options];
   $('campaignStats').replaceChildren(...options.map(option=>{
     const button=document.createElement('button');
     const count=rows.filter(b=>!option.value||b.dataset.stage===option.value).length;
@@ -1378,20 +1383,20 @@ $('quickFollow').onclick=event=>{
 $('findCompanies').onclick=async()=>{
   const query=$('leadSearch').elements.q.value.trim(), id=leadProject;
   const message=$('lookupMessage'), matches=$('companyMatches');
-  if(query.length<3){message.textContent='أدخل النشاط والمنطقة أولاً.';return;}
+  if(query.length<3){message.textContent='أدخل النشاط والمنطقة أولاً. / Enter an industry and area.';return;}
   if(!id || id!==state.activeProjectId || !confirm('قد يستهلك البحث رصيد مزوّد الخدمة. هل تريد المتابعة؟'))return;
   matches.replaceChildren();
-  message.textContent='جارٍ البحث…';
+  message.textContent='جارٍ البحث… / Searching…';
   $('findCompanies').disabled=true;
   try{
     const {search}=await api('/api/v2/leads/search',{method:'POST',body:JSON.stringify({projectId:id,query})});
     if(id!==leadProject || id!==state.activeProjectId)return;
-    message.textContent=search.sources.length?'هذه نتائج غير مؤكدة. راجع الموقع وأدخل البريد المهني بنفسك.':'لم نجد مصادر متاحة.';
+    message.textContent=search.sources.length?'هذه نتائج غير مؤكدة. راجع الموقع وأدخل البريد المهني بنفسك. / Verify the site and enter the business email manually.':'لم نجد مصادر متاحة. / No sources found.';
     for(const item of search.sources){
       if(!URL.canParse(item.url)||new URL(item.url).protocol!=='https:')continue;
       const link=document.createElement('a'), add=document.createElement('button');
       link.href=item.url;link.rel='noopener noreferrer';link.target='_blank';link.textContent=item.title||item.url;
-      add.textContent='استخدام الموقع في مسودة جديدة';
+      add.textContent='استخدام الموقع في مسودة جديدة / Use site in new draft';
       add.onclick=()=>{
         if(id!==state.activeProjectId)return;
         if(!editLead())return;
@@ -1404,3 +1409,35 @@ $('findCompanies').onclick=async()=>{
   }catch(error){if(leadProject===id)message.textContent=error.message;}
   finally{if(leadProject===id)$('findCompanies').disabled=false;}
 };
+
+const leadsPanel=document.querySelector('[data-view-panel="leads"]');
+const translatedLabels=Array.from(leadsPanel.querySelectorAll('[data-en]'),el=>({
+  node:el.firstChild,original:el.firstChild.textContent,english:el.dataset.en
+}));
+function setLeadLanguage(english){
+  leadEnglish=english;
+  leadsPanel.lang=english?'en':'ar';
+  leadsPanel.dir=english?'ltr':'rtl';
+  $('leadLocale').textContent=english?'العربية':'English';
+  $('leadLocale').lang=english?'ar':'en';
+  for(const label of translatedLabels)label.node.textContent=english?label.english:label.original;
+  $('leadFilter').placeholder=english?'Company or email':'اسم الشركة أو البريد';
+  $('leadFilter').setAttribute('aria-label',english?'Search leads':'بحث في السجل');
+  $('leadSearch').elements.q.placeholder=english?'Florists in Beirut':'مثلاً محلات الورد في بيروت';
+  leadFields.campaign.placeholder=english?'Beirut stores':'مثلاً متاجر بيروت';
+  $('campaignFilter').options[0].textContent=english?'All campaigns':'كل الحملات';
+  for(const row of $('leadList').children)row.updateLabel();
+  if(leadProject){
+    const previousStage=stageFilter;
+    renderCampaign();
+    stageFilter=previousStage;
+    filterLeads();
+  }
+}
+$('leadLocale').onclick=()=>{
+  setLeadLanguage(!leadEnglish);
+  try{localStorage.setItem('studio.leads.language',leadsPanel.lang);}catch{}
+};
+let preferredLeadLanguage='ar';
+try{preferredLeadLanguage=localStorage.getItem('studio.leads.language')||'ar';}catch{}
+setLeadLanguage(preferredLeadLanguage==='en');

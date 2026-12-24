@@ -132,3 +132,10 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#081422
 #offerRows button {display:grid;gap:6px;text-align:start;min-width:0}
 #offerRows button[aria-pressed=true] {border-color:#76efca;box-shadow:inset 0 0 0 1px #76efca}
 #offerReport[hidden],#resetOffer[hidden] {display:none}
+#leadLocale {float:inline-end;min-height:44px;padding:8px 16px;border-radius:12px;background:var(--panel);color:inherit;border:1px solid var(--line)}
+#leadNote {clear:both}
+[data-view-panel="leads"][lang="en"] #leadList .overdue::before {content:'Due · '}
+@media(max-width:760px){
+  .prospects :is(button,select,input:not([type=hidden])) {min-height:44px}
+  .prospects :is(input,textarea,select) {font-size:16px}
+}

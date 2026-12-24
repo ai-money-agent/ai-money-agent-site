@@ -50,7 +50,7 @@
         <button class="nav-item" data-view="design"><span>✧</span>Design Studio</button>
         <button class="nav-item" data-view="reels"><span>▶</span>Reel Generator</button>
         <button class="nav-item" data-view="brand"><span>◇</span>Brand Profile</button>
-        <button class="nav-item" data-view="leads"><span>◎</span> العملاء المحتملون</button>
+        <button class="nav-item" data-view="leads"><span>◎</span> العملاء · Leads</button>
     <button class="nav-item" data-view="saved"><span>☰</span>Saved Projects</button>
       </nav>
       <div class="safety">
@@ -342,87 +342,88 @@
       </section>
 
       <section class="view" data-view-panel="leads" dir="rtl">
-        <h2>العملاء المحتملون</h2>
+        <button type="button" id="leadLocale" lang="en">English</button>
+        <h2 data-en="Prospects">العملاء المحتملون</h2>
         <p id="leadNote" role="status"></p>
         <div id="leadArea" class="prospects" hidden>
           <article class="panel campaignOverview">
-            <label>ملخص الحملة<select id="campaignFilter"><option value="">كل الحملات</option></select></label>
-            <label>مصدر العرض · Offer source<select id="originFilter"></select></label>
+            <label data-en="Campaign overview">ملخص الحملة<select id="campaignFilter"><option value="">كل الحملات</option></select></label>
+            <label data-en="Offer source">مصدر العرض · Offer source<select id="originFilter"></select></label>
             <details id="offerReport">
-              <summary>مقارنة العروض · Compare offers</summary>
-              <p>حسب العرض والمرحلة الحاليين في الحملة، قبل تصفية السجل. · Current offers and stages before list filters.</p>
+              <summary data-en="Compare offers">مقارنة العروض · Compare offers</summary>
+              <p data-en="Current offers and stages before list filters.">حسب العرض والمرحلة الحاليين في الحملة، قبل تصفية السجل. · Current offers and stages before list filters.</p>
               <div id="offerRows"></div>
             </details>
-            <button type="button" id="resetOffer" hidden>كل العروض · All offers</button>
+            <button type="button" id="resetOffer" hidden data-en="All offers">كل العروض · All offers</button>
             <div id="campaignStats"  aria-live="polite"></div>
-            <small>الأرقام حسب المرحلة المسجّلة حالياً لكل عميل. اختر مرحلة لتصفية السجل.</small>
+            <small data-en="Select a stage to filter leads by their current status.">الأرقام حسب المرحلة المسجّلة حالياً لكل عميل. اختر مرحلة لتصفية السجل.</small>
           </article>
           <article class="panel">
-            <h3>البحث عن شركات</h3>
+            <h3 data-en="Find companies">البحث عن شركات</h3>
             <form id="leadSearch">
-              <label>النشاط والمنطقة<input name="q" required placeholder="مثلاً محلات الورد في بيروت"></label>
-              <button>بحث في Google ↗</button>
+              <label data-en="Industry and area">النشاط والمنطقة<input name="q" required placeholder="مثلاً محلات الورد في بيروت"></label>
+              <button data-en="Search Google ↗">بحث في Google ↗</button>
             </form>
-            <button type="button" id="findCompanies">اكتشاف شركات عبر الويب</button>
+            <button type="button" id="findCompanies" data-en="Find companies online">اكتشاف شركات عبر الويب</button>
             <small id="lookupMessage"></small>
             <div id="companyMatches"></div>
-            <h3>سجل المشروع</h3>
+            <h3 data-en="Project leads">سجل المشروع</h3>
             <input type="search" id="leadFilter" aria-label="بحث في السجل" placeholder="اسم الشركة أو البريد">
-            <label>موعد المتابعة · Follow-up
+            <label data-en="Follow-up">موعد المتابعة · Follow-up
               <select id="followFilter">
-                <option value="">الكل · All</option>
-                <option value="due">مستحق الآن · Due now</option>
-                <option value="today">باقي اليوم · Later today</option>
-                <option value="future">من الغد · Tomorrow onward</option>
-                <option value="none">بلا موعد · Unscheduled</option>
+                <option value="" data-en="All">الكل · All</option>
+                <option value="due" data-en="Due now">مستحق الآن · Due now</option>
+                <option value="today" data-en="Later today">باقي اليوم · Later today</option>
+                <option value="future" data-en="Tomorrow onward">من الغد · Tomorrow onward</option>
+                <option value="none" data-en="Unscheduled">بلا موعد · Unscheduled</option>
               </select>
             </label>
             <small id="matchCount" role="status"></small>
             <div id="leadList"></div>
           </article>
           <form id="leadForm" class="panel">
-            <h3>بيانات العميل</h3>
+            <h3 data-en="Lead details">بيانات العميل</h3>
             <details id="leadHistory" hidden>
-              <summary>آخر 30 تغييراً · Recent history</summary>
+              <summary data-en="Last 30 changes">آخر 30 تغييراً · Recent history</summary>
               <ol id="historyItems" dir="auto"></ol>
             </details>
-            <label>اسم الحملة<input name="campaign" list="campaignNames" maxlength="80" placeholder="مثلاً متاجر بيروت"></label>
+            <label data-en="Campaign name">اسم الحملة<input name="campaign" list="campaignNames" maxlength="80" placeholder="مثلاً متاجر بيروت"></label>
             <datalist id="campaignNames"></datalist>
-            <label>الشركة<input name="company" maxlength="120" required></label>
-            <label>البريد الإلكتروني<input name="email" dir="ltr" type="email" maxlength="254" required></label>
-            <label>اقتراحات المشروع · Project ideas
+            <label data-en="Company">الشركة<input name="company" maxlength="120" required></label>
+            <label data-en="Email">البريد الإلكتروني<input name="email" dir="ltr" type="email" maxlength="254" required></label>
+            <label data-en="Project ideas">اقتراحات المشروع · Project ideas
               <select id="offerIdeas" dir="auto"></select>
             </label>
             <small id="ideaPreview" dir="auto" aria-live="polite"></small>
-            <button type="button" id="applyIdea" disabled>استخدام الاقتراح · Use idea</button>
-            <small>راجع صحة الاقتراح قبل اعتماد العرض. Review before use.</small>
+            <button type="button" id="applyIdea" disabled data-en="Use idea">استخدام الاقتراح · Use idea</button>
+            <small data-en="Review the suggestion before using it.">راجع صحة الاقتراح قبل اعتماد العرض. Review before use.</small>
             <input type="hidden" name="offerOrigin" value="">
             <small id="originInfo" role="status"></small>
-            <label>العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
-            <label>مرحلة التواصل<select name="stage"><option value="new">جديد</option><option value="contacted">تم التواصل</option><option value="interested">مهتم</option><option value="meeting">موعد</option><option value="won">تم البيع</option><option value="closed">مغلق</option></select></label>
-            <label>موعد المتابعة بتوقيت جهازك<input type="datetime-local" name="followUp"></label>
+            <label data-en="Project offer">العرض من مشروعك<textarea name="offer" maxlength="500" required dir="auto"></textarea></label>
+            <label data-en="Stage">مرحلة التواصل<select name="stage"><option value="new" data-en="New">جديد</option><option value="contacted" data-en="Contacted">تم التواصل</option><option value="interested" data-en="Interested">مهتم</option><option value="meeting" data-en="Meeting">موعد</option><option value="won" data-en="Won">تم البيع</option><option value="closed" data-en="Closed">مغلق</option></select></label>
+            <label data-en="Follow-up in local time">موعد المتابعة بتوقيت جهازك<input type="datetime-local" name="followUp"></label>
             <div id="quickFollow">
-              <button type="button" data-days="1">غداً · Tomorrow</button>
-              <button type="button" data-days="7">بعد أسبوع · In a week</button>
-              <button type="button" data-days="0">مسح الموعد · Clear</button>
+              <button type="button" data-days="1" data-en="Tomorrow">غداً · Tomorrow</button>
+              <button type="button" data-days="7" data-en="In a week">بعد أسبوع · In a week</button>
+              <button type="button" data-days="0" data-en="Clear">مسح الموعد · Clear</button>
             </div>
-            <small>المواعيد المقترحة الساعة 10 صباحاً بتوقيت جهازك. احفظ لتأكيد التعديل. · 10 AM local time. Save to confirm.</small>
-            <label>موقع الشركة<input name="source" type="url" pattern="https://.+" placeholder="https://" maxlength="1500" dir="ltr"></label>
-            <label>ملاحظات داخلية · Private notes<textarea name="notes" dir="auto" maxlength="2000"></textarea></label>
-            <label>اسم المخاطَب اختياري · Contact name<input name="contactName" dir="auto" maxlength="100"></label>
-            <label>افتتاحية عربية للعميل<textarea name="openingAr" dir="rtl" maxlength="400" rows="2"></textarea></label>
+            <small data-en="10 AM local time. Save to confirm.">المواعيد المقترحة الساعة 10 صباحاً بتوقيت جهازك. احفظ لتأكيد التعديل. · 10 AM local time. Save to confirm.</small>
+            <label data-en="Company website">موقع الشركة<input name="source" type="url" pattern="https://.+" placeholder="https://" maxlength="1500" dir="ltr"></label>
+            <label data-en="Private notes">ملاحظات داخلية · Private notes<textarea name="notes" dir="auto" maxlength="2000"></textarea></label>
+            <label data-en="Contact name">اسم المخاطَب اختياري · Contact name<input name="contactName" dir="auto" maxlength="100"></label>
+            <label data-en="Opening for Arabic drafts">افتتاحية عربية للعميل<textarea name="openingAr" dir="rtl" maxlength="400" rows="2"></textarea></label>
             <label>Opening for English drafts<textarea name="openingEn" dir="ltr" maxlength="400" rows="2"></textarea></label>
-            <small>تُدرج افتتاحية لغة المسودة فقط. راجع النص قبل نسخه. · Only the matching opening is included. Review before copying.</small>
-            <label>غرض الرسالة<select id="draftPurpose"><option value="intro">تقديم العرض</option><option value="follow">متابعة العرض</option><option value="meet">طلب موعد</option></select></label>
-            <div><button type="button" id="draftAr"  >إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
-            <label>عرض المسودة · View draft<select id="activeDraft"><option value="ar">العربية</option><option value="en">English</option></select></label>
-            <small>حفظ العميل يحفظ النصين. النسخ للنص الظاهر فقط. · Save both drafts with the lead. Copy only the visible draft.</small>
-            <label>مسودة قابلة للتعديل · لا إرسال تلقائي<textarea name="draft" rows="6" dir="auto" maxlength="4000"></textarea></label>
+            <small data-en="Only the matching opening is included. Review before copying.">تُدرج افتتاحية لغة المسودة فقط. راجع النص قبل نسخه. · Only the matching opening is included. Review before copying.</small>
+            <label data-en="Message purpose">غرض الرسالة<select id="draftPurpose"><option value="intro" data-en="Introduce offer">تقديم العرض</option><option value="follow" data-en="Follow up">متابعة العرض</option><option value="meet" data-en="Request meeting">طلب موعد</option></select></label>
+            <div><button type="button" id="draftAr"   data-en="Arabic draft">إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
+            <label data-en="View draft">عرض المسودة · View draft<select id="activeDraft"><option value="ar">العربية</option><option value="en">English</option></select></label>
+            <small data-en="Save both drafts with the lead. Copy only the visible draft.">حفظ العميل يحفظ النصين. النسخ للنص الظاهر فقط. · Save both drafts with the lead. Copy only the visible draft.</small>
+            <label data-en="Editable draft · No automatic sending">مسودة قابلة للتعديل · لا إرسال تلقائي<textarea name="draft" rows="6" dir="auto" maxlength="4000"></textarea></label>
             <small role="status" id="draftCheck"></small>
-            <button type="button" id="reviewDraft" hidden>راجعت النص · Mark reviewed</button>
-            <button type="button" id="copyDraft">نسخ المسودة · Copy draft</button>
-            <small>الحفظ بنفس البريد يحدّث السجل الموجود.</small>
-            <div><button class="primary">حفظ العميل</button> <button type="button" id="newLead">عميل جديد</button></div>
+            <button type="button" id="reviewDraft" hidden data-en="Mark reviewed">راجعت النص · Mark reviewed</button>
+            <button type="button" id="copyDraft" data-en="Copy draft">نسخ المسودة · Copy draft</button>
+            <small data-en="Saving with the same email updates the existing lead.">الحفظ بنفس البريد يحدّث السجل الموجود.</small>
+            <div><button class="primary" data-en="Save lead">حفظ العميل</button> <button type="button" id="newLead" data-en="New lead">عميل جديد</button></div>
             <output id="leadResult"></output>
           </form>
         </div>
@@ -464,7 +465,7 @@
     <button type="button" data-view="design">✧ <span>Design Studio</span></button>
     <button type="button" data-view="reels">▶ <span>Reel Generator</span></button>
     <button type="button" data-view="brand">◇ <span>Brand Profile</span></button>
-    <button type="button" data-view="leads"><span>◎</span> العملاء المحتملون</button>
+    <button type="button" data-view="leads"><span>◎</span> العملاء · Leads</button>
     <button type="button" data-view="saved">☰ <span>Saved Projects</span></button>
     <button type="button" data-view="business">↗ <span>Launch Planner</span></button>
   </div>
