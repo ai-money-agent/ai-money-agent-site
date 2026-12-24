@@ -139,3 +139,18 @@ input,textarea,select{width:100%;border:1px solid var(--line);background:#081422
   .prospects :is(button,select,input:not([type=hidden])) {min-height:44px}
   .prospects :is(input,textarea,select) {font-size:16px}
 }
+
+.ink{margin:20px auto;padding:20px;background:#101e32;color:#eff6ff;border:1px solid #28405c;border-radius:22px;max-width:900px;font:16px/1.6 system-ui}
+.ink header,.ink label,.ink-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.ink b,.ink a{color:#72e6bc}
+.ink-grid{display:grid;grid-template-columns:minmax(150px,35%) minmax(0,1fr);gap:20px}
+.ink canvas{width:100%;max-width:310px;height:auto;align-self:center;justify-self:center;border-radius:14px}
+.ink textarea,.ink select,.ink button,.ink input{box-sizing:border-box;background:#192c45;border:1px solid #38516d;border-radius:12px;padding:8px;color:white;font:inherit}
+.ink select,.ink input{width:42%;height:46px}
+.ink textarea{margin:12px 0;width:100%;resize:vertical}
+.ink button{cursor:pointer;flex:1}
+.ink [data-save]{background:#73e8bd;color:#092937;font-weight:bold}
+.ink button:disabled{opacity:.5;cursor:default}
+.ink output{display:block;color:#c2d4e9;font-size:14px}
+.ink a:not([hidden]){display:block;text-align:center;padding:12px}
+@media(max-width:620px){.ink-grid{grid-template-columns:1fr;gap:6px}.ink canvas{max-width:158px}.ink{padding:14px}.ink button{font-size:14px}}
