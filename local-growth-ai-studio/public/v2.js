@@ -1357,7 +1357,12 @@ function compareOffers(rows){
     title.textContent=offer;
     const counts=document.createElement('span');
     counts.textContent=leadText('عملاء ','Leads ')+stats.total+leadText(' | مواعيد ',' | Meetings ')+stats.meetings+leadText(' | تم البيع ',' | Won ')+stats.won;
-    row.append(title,counts);
+    const rate=document.createElement('span');
+    const percent=new Intl.NumberFormat(leadEnglish?'en':'ar-LB',{
+      style:'percent',maximumFractionDigits:1
+    }).format(stats.won/stats.total);
+    rate.textContent=leadText('نسبة البيع من كل العملاء ','Won / all leads ')+percent;
+    row.append(title,counts,rate);
     row.onclick=()=>{
       selectedOffer=offer===selectedOffer?null:offer;
       renderCampaign();
@@ -1391,7 +1396,14 @@ $('campaignFilter').onchange=()=>{selectedOffer=null;renderCampaign();};
 const openDue=document.createElement('button');
 openDue.type='button';
 openDue.hidden=true;
-$('matchCount').after(openDue);
+const priorityLead=document.createElement('button');
+priorityLead.type='button';
+priorityLead.hidden=true;
+$('matchCount').after(openDue,priorityLead);
+priorityLead.onclick=()=>filterLeads()?.click();
+
+// Saved follow-ups are sorted oldest first. Keep that order for equal stages.
+const followPriority=new Map([['meeting',4],['interested',3],['contacted',2],['new',1]]);
 openDue.onclick=()=>{
   filterLeads();
   $('leadList').querySelector('button.overdue:not([hidden])')?.click();
@@ -1404,7 +1416,7 @@ function filterLeads(){
   const term=$('leadFilter').value.trim().toLowerCase();
   const filter=$('followFilter').value;
   const now=Date.now(), tomorrow=new Date(now).setHours(24,0,0,0);
-  let count=0;
+  let count=0, priority=null, bestRank=0;
   const totals={'':0,due:0,today:0,future:0,none:0};
   for(const button of $('leadList').children){
     const time=Date.parse(button.dataset.follow);
@@ -1420,7 +1432,14 @@ function filterLeads(){
       if(bucket!=='inactive')totals[bucket]++;
     }
     button.hidden=excluded || Boolean(filter && filter!==bucket);
-    if(!button.hidden)count++;
+    if(!button.hidden){
+      count++;
+      const rank=followPriority.get(button.dataset.stage)||0;
+      if(due && rank>bestRank){
+        priority=button;
+        bestRank=rank;
+      }
+    }
   }
   Array.from($('followFilter').options).forEach((option,i)=>{
     const label=leadText(...followLabels[i])+' ('+totals[option.value]+')';
@@ -1428,7 +1447,11 @@ function filterLeads(){
   });
   openDue.hidden=!totals.due || Boolean(filter && filter!=='due');
   openDue.textContent=leadText('فتح أقدم متابعة مستحقة','Open earliest due follow-up');
+  priorityLead.hidden=!priority || totals.due<2;
+  const stageName=Array.from(leadFields.stage.options).find(o=>o.value===priority?.dataset.stage);
+  priorityLead.textContent=priority ? leadText('فتح أولوية اليوم · ','Open priority follow-up · ')+stageName.textContent : '';
   $('matchCount').textContent=count?leadText('النتائج ','Matches ')+count:leadText('لا نتائج','No matches');
+  return priority;
 }
 $('leadFilter').oninput=filterLeads;
 $('followFilter').onchange=filterLeads;
