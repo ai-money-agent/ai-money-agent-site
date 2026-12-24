@@ -989,6 +989,7 @@ window.addEventListener('beforeunload',event=>{
   if(leadChanged()){event.preventDefault();event.returnValue=true;}
 });
 function clearLeads(){
+  draftBaseline=null;
   savedLeadSnapshot=null;
   leadRevision++;
   leadProject=null;
@@ -1071,6 +1072,7 @@ $('applyIdea').onclick=()=>{
   if(leadFields.offer.value && leadFields.offer.value!==value &&
      !confirm('استبدال العرض الحالي؟ Replace current offer?'))return;
   leadFields.offer.value=value;
+  checkDraft();
   setOrigin($('offerIdeas').selectedOptions[0].parentElement.dataset.origin);
   $('leadResult').textContent='راجع العرض وأعد إعداد المسودة · Review offer and regenerate draft';
   leadFields.offer.focus();
@@ -1089,6 +1091,8 @@ function editLead(row){
     const date=new Date(row.followUp);
     leadFields.followUp.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);
   }
+  draftBaseline=null;
+  checkDraft();
   savedLeadSnapshot=leadSnapshot();
   return true;
 }
@@ -1148,6 +1152,27 @@ async function loadLeads(record){
   }
 }
 $('newLead').onclick=()=>editLead();
+let draftBaseline=null;
+function draftContext(){
+  return JSON.stringify(['company','email','contactName','offer','openingAr','openingEn','draft']
+    .map(key=>leadFields[key].value).concat($('draftPurpose').value));
+}
+function checkDraft(){
+  const exists=Boolean(leadFields.draft.value.trim());
+  const needsReview=exists && draftContext()!==draftBaseline;
+  $('reviewDraft').hidden=!needsReview;
+  $('draftCheck').textContent=!exists?'':!needsReview?'':draftBaseline===null?
+    'راجع المستلم والعرض قبل النسخ · Check recipient and offer before copying':
+    'تغيّر النص أو بيانات الرسالة. راجعها أو أعد إعدادها. · Draft or details changed. Review or regenerate.';
+  return needsReview;
+}
+function markDraftReviewed(){
+  draftBaseline=draftContext();
+  checkDraft();
+}
+$('reviewDraft').onclick=markDraftReviewed;
+leadForm.addEventListener('input',checkDraft);
+leadForm.addEventListener('change',checkDraft);
 function prepareLeadDraft(ar){
   const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
   if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض.';return;}
@@ -1168,6 +1193,7 @@ function prepareLeadDraft(ar){
       'I would like to introduce our offer: '+offer+'. Would you like to see an example tailored to your business?\n\nThank you for your time.';
   }
   leadFields.draft.value=[greeting,opening,body].filter(Boolean).join('\n\n');
+  markDraftReviewed();
   $('leadResult').textContent='راجع المسودة ثم احفظها.';
 }
 $('draftAr').onclick=()=>prepareLeadDraft(true);
@@ -1187,6 +1213,7 @@ $('copyDraft').onclick=async()=>{
   const field=leadFields.draft;
   if(!field.value.trim()){ $('leadResult').textContent='أعدّ المسودة أولاً.';return; }
   try{
+    if(checkDraft() && !confirm('هل راجعت المستلم والعرض وتريد نسخ النص الحالي؟ Copy this draft after checking recipient and offer?'))return;
     await navigator.clipboard.writeText(field.value);
     $('leadResult').textContent='تم نسخ المسودة.';
   }catch{

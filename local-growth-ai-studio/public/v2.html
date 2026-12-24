@@ -412,7 +412,9 @@
             <label>غرض الرسالة<select id="draftPurpose"><option value="intro">تقديم العرض</option><option value="follow">متابعة العرض</option><option value="meet">طلب موعد</option></select></label>
             <div><button type="button" id="draftAr"  >إعداد مسودة عربية</button> <button type="button" id="draftEn">English draft</button></div>
             <label>مسودة قابلة للتعديل · لا إرسال تلقائي<textarea name="draft" rows="6" dir="auto" maxlength="4000"></textarea></label>
-            <button type="button" id="copyDraft">نسخ المسودة</button>
+            <small role="status" id="draftCheck"></small>
+            <button type="button" id="reviewDraft" hidden>راجعت النص · Mark reviewed</button>
+            <button type="button" id="copyDraft">نسخ المسودة · Copy draft</button>
             <small>الحفظ بنفس البريد يحدّث السجل الموجود.</small>
             <div><button class="primary">حفظ العميل</button> <button type="button" id="newLead">عميل جديد</button></div>
             <output id="leadResult"></output>
