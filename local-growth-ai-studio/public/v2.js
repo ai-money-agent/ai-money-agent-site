@@ -976,8 +976,26 @@ const leadForm=$('leadForm'), leadFields=leadForm.elements;
 let stageFilter='';
 let leadRevision=0, leadProject=null;
 let savedLeadSnapshot=null;
+let draftLanguage='ar', otherDraft='';
+function draftPair(){
+  const current=leadFields.draft.value;
+  return draftLanguage==='ar'?{draft:current,draftEn:otherDraft}:{draft:otherDraft,draftEn:current};
+}
+function switchDraft(language){
+  if(language!==draftLanguage){
+    const previous=leadFields.draft.value;
+    leadFields.draft.value=otherDraft;
+    otherDraft=previous;
+    draftLanguage=language;
+    draftBaseline=null;
+    $('leadResult').textContent='';
+  }
+  $('activeDraft').value=language;
+  checkDraft();
+}
+$('activeDraft').onchange=()=>switchDraft($('activeDraft').value);
 function leadSnapshot(){
-  return JSON.stringify(Array.from(new FormData(leadForm)));
+  return JSON.stringify({...Object.fromEntries(new FormData(leadForm)),...draftPair()});
 }
 function leadChanged(){
   return savedLeadSnapshot!==null && savedLeadSnapshot!==leadSnapshot();
@@ -1020,6 +1038,8 @@ $('leadHistory').ontoggle=async()=>{
   }
 };
 function clearLeads(){
+  otherDraft="";
+  draftLanguage="ar";
   resetHistory();
   draftBaseline=null;
   savedLeadSnapshot=null;
@@ -1125,6 +1145,15 @@ function editLead(row){
   }
   draftBaseline=null;
   checkDraft();
+  const legacyEnglish=!row?.draftLang && !row?.draftEn && /^[a-z]/i.test(row?.draft?.trim()||'');
+  draftLanguage=legacyEnglish?'en':row?.draftLang||'ar';
+  otherDraft=row?.draftEn||'';
+  if(draftLanguage==='en' && !legacyEnglish){
+    otherDraft=row.draft;
+    leadFields.draft.value=row.draftEn;
+  }
+  $('activeDraft').value=draftLanguage;
+  checkDraft();
   resetHistory(row?.email);
   savedLeadSnapshot=leadSnapshot();
   return true;
@@ -1210,7 +1239,10 @@ leadForm.addEventListener('change',checkDraft);
 function prepareLeadDraft(ar){
   const company=leadFields.company.value.trim(), offer=leadFields.offer.value.trim();
   if(!company || !offer){$('leadResult').textContent='أدخل اسم الشركة والعرض.';return;}
-  if(leadFields.draft.value.trim() && !confirm('استبدال المسودة الحالية؟ Replace current draft?'))return;
+  const target=ar?'ar':'en';
+  const existing=target===draftLanguage?leadFields.draft.value:otherDraft;
+  if(existing.trim() && !confirm('استبدال مسودة اللغة المختارة؟ Replace the draft in the selected language?'))return;
+  switchDraft(target);
   const name=leadFields.contactName.value.trim();
   const greeting=ar?'مرحباً '+(name||'فريق '+company)+'،':'Hello '+(name||company+' team')+',';
   const opening=(ar?leadFields.openingAr:leadFields.openingEn).value.trim();
@@ -1234,7 +1266,7 @@ $('draftAr').onclick=()=>prepareLeadDraft(true);
 $('draftEn').onclick=()=>prepareLeadDraft(false);
 leadForm.onsubmit=e=>{
   e.preventDefault();
-  const record=Object.fromEntries(new FormData(leadForm));
+  const record={...Object.fromEntries(new FormData(leadForm)),...draftPair(),draftLang:draftLanguage};
   if(record.followUp)record.followUp=new Date(record.followUp).toISOString();
   loadLeads(record);
 };
