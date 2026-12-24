@@ -1386,6 +1386,16 @@ function renderCampaign(){
   filterLeads();
 }
 $('campaignFilter').onchange=()=>{selectedOffer=null;renderCampaign();};
+const openDue=document.createElement('button');
+openDue.type='button';
+openDue.hidden=true;
+$('matchCount').after(openDue);
+openDue.onclick=()=>{
+  filterLeads();
+  $('leadList').querySelector('button.overdue:not([hidden])')?.click();
+};
+const followLabels=Array.from($('followFilter').options,option=>
+  [option.textContent.split(' · ')[0],option.dataset.en]);
 function filterLeads(){
   const campaign=$('campaignFilter').value;
   for(const b of $('campaignStats').children)b.setAttribute('aria-pressed',String(stageFilter===b.dataset.stage));
@@ -1393,17 +1403,29 @@ function filterLeads(){
   const filter=$('followFilter').value;
   const now=Date.now(), tomorrow=new Date(now).setHours(24,0,0,0);
   let count=0;
+  const totals={'':0,due:0,today:0,future:0,none:0};
   for(const button of $('leadList').children){
     const time=Date.parse(button.dataset.follow);
     const bucket=['closed','won'].includes(button.dataset.stage)?'inactive':
       !Number.isFinite(time)?'none':time<=now?'due':time<tomorrow?'today':'future';
     const due=bucket==='due';
     button.classList.toggle('overdue',due);
-    button.hidden=($('originFilter').value && button.dataset.origin!==$('originFilter').value)||
+    const excluded=($('originFilter').value && button.dataset.origin!==$('originFilter').value)||
       (selectedOffer!==null&&button.dataset.offer!==selectedOffer)||(campaign&&button.dataset.campaign!==campaign)||(stageFilter&&button.dataset.stage!==stageFilter)||
-      (filter&&filter!==bucket)||!button.textContent.toLowerCase().includes(term);
+      !button.textContent.toLowerCase().includes(term);
+    if(!excluded){
+      totals['']++;
+      if(bucket!=='inactive')totals[bucket]++;
+    }
+    button.hidden=excluded || Boolean(filter && filter!==bucket);
     if(!button.hidden)count++;
   }
+  Array.from($('followFilter').options).forEach((option,i)=>{
+    const label=leadText(...followLabels[i])+' ('+totals[option.value]+')';
+    if(option.textContent!==label)option.textContent=label;
+  });
+  openDue.hidden=!totals.due || Boolean(filter && filter!=='due');
+  openDue.textContent=leadText('فتح أقدم متابعة مستحقة','Open earliest due follow-up');
   $('matchCount').textContent=count?leadText('النتائج ','Matches ')+count:leadText('لا نتائج','No matches');
 }
 $('leadFilter').oninput=filterLeads;
