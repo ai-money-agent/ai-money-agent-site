@@ -1098,7 +1098,7 @@ $('originFilter').replaceChildren(new Option('كل المصادر · All sources
 $('originFilter').onchange=()=>{selectedOffer=null;renderCampaign();};
 function setOrigin(key){
   leadFields.offerOrigin.value=key;
-  $('originInfo').textContent='مصدر العرض · '+originLabels[key||'unknown'];
+  $('originInfo').textContent=leadText('مصدر العرض · ','Offer source · ')+originLabels[key||'unknown'].split(' · ')[Number(leadEnglish)];
 }
 leadFields.offer.oninput=()=>setOrigin('manual');
 function refreshOfferIdeas(){
@@ -1312,6 +1312,26 @@ $('copyDraft').onclick=async()=>{
   }
 };
 let selectedOffer=null;
+const reuseOffer=document.createElement('button');
+reuseOffer.type='button';
+reuseOffer.hidden=true;
+$('resetOffer').after(reuseOffer);
+reuseOffer.onclick=()=>{
+  if(!selectedOffer || !leadProject || leadProject!==state.activeProjectId)return;
+  const campaign=$('campaignFilter').value;
+  const origin=$('originFilter').value;
+  const origins=new Set(Array.from($('leadList').children)
+    .map(button=>button.dataset)
+    .filter(row=>row.offer===selectedOffer && (!campaign||row.campaign===campaign) &&
+      (!origin||row.origin===origin))
+    .map(row=>row.origin));
+  if(!origins.size || !editLead())return;
+  leadFields.offer.value=selectedOffer;
+  const source=origins.size===1?[...origins][0]:'unknown';
+  setOrigin(source==='unknown'?'':source);
+  savedLeadSnapshot=leadSnapshot();
+  leadFields.company.focus();
+};
 function compareOffers(rows){
   const groups=new Map();
   for(const {dataset:{offer,stage}} of rows){
@@ -1323,6 +1343,8 @@ function compareOffers(rows){
   }
   if(!groups.has(selectedOffer))selectedOffer=null;
   $('resetOffer').hidden=selectedOffer===null;
+  reuseOffer.hidden=!selectedOffer;
+  reuseOffer.textContent=leadText('عميل جديد بهذا العرض','New lead with this offer');
   $('offerReport').hidden=!groups.size;
   $('offerRows').replaceChildren(...Array.from(groups,([offer,stats])=>{
     const row=document.createElement('button');
@@ -1439,6 +1461,7 @@ function setLeadLanguage(english){
   leadEnglish=english;
   if(key)result.textContent=leadMessage(key);
   checkDraft();
+  setOrigin(leadFields.offerOrigin.value);
   leadsPanel.lang=english?'en':'ar';
   leadsPanel.dir=english?'ltr':'rtl';
   $('leadLocale').textContent=english?'العربية':'English';
