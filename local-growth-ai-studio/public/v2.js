@@ -1014,6 +1014,7 @@ function switchDraft(language){
   checkDraft();
 }
 $('activeDraft').onchange=()=>switchDraft($('activeDraft').value);
+$('draftPurpose').name='draftPurpose';
 function leadSnapshot(){
   return JSON.stringify({...Object.fromEntries(new FormData(leadForm)),...draftPair()});
 }
@@ -1159,6 +1160,7 @@ function editLead(row){
   if(row) for(const key of ['company','email','offer','stage','draft','notes','source','campaign','contactName','openingAr','openingEn']) leadFields[key].value=row[key];
   setOrigin(row?row.offerOrigin||'':headline?'ad':state.products?.[0]?.name?'product':'project');
   if(!row)leadFields.campaign.value=$('campaignFilter').value;
+  $('draftPurpose').value=row?.draftPurpose||'intro';
   if(row?.followUp){
     const date=new Date(row.followUp);
     leadFields.followUp.value=new Date(date.getTime()-date.getTimezoneOffset()*60000).toISOString().slice(0,16);

@@ -362,7 +362,7 @@ async function api(req, res, url) {
       return json(res,200,{ok:true,events});
     }
     const columns=workspace.db.prepare('PRAGMA table_info(studio_leads)').all();
-    for(const key of ['followUp','source','notes','campaign','contactName','openingAr','openingEn','offerOrigin','draftEn','draftLang']){
+    for(const key of ['followUp','source','notes','campaign','contactName','openingAr','openingEn','offerOrigin','draftEn','draftLang','draftPurpose']){
       if(!columns.some(c=>c.name===key)) workspace.db.exec(`ALTER TABLE studio_leads ADD COLUMN ${key} TEXT NOT NULL DEFAULT ''`);
     }
     if (req.method === 'POST') {
@@ -377,29 +377,31 @@ async function api(req, res, url) {
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw failure('Invalid email.',400);
       if (!['new','contacted','interested','meeting','won','closed'].includes(body.stage)) throw failure('Invalid stage.',400);
       if(!['','ar','en'].includes(body.draftLang??''))throw failure('Invalid draft language.',400);
+      const purpose=body.draftPurpose??'intro';
+      if(!['intro','follow','meet'].includes(purpose))throw failure('Invalid draft purpose.',400);
       const origin=body.offerOrigin??'';
       if(!['','manual','product','project','ad','angle','difference'].includes(origin))throw failure('Invalid offer origin.',400);
       workspace.transaction(()=>{
         const previous=workspace.db.prepare(`SELECT stage,followUp,campaign FROM studio_leads
           WHERE account=? AND project=? AND email=?`).get(v2Account,id,email);
         const campaign=text(body.campaign??'',80,'Campaign',0);
-        workspace.db.prepare(`INSERT INTO studio_leads(account,project,email,company,offer,draft,stage,updated,followUp,source,notes,campaign,contactName,openingAr,openingEn,offerOrigin,draftEn,draftLang) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        workspace.db.prepare(`INSERT INTO studio_leads(account,project,email,company,offer,draft,stage,updated,followUp,source,notes,campaign,contactName,openingAr,openingEn,offerOrigin,draftEn,draftLang,draftPurpose) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
           ON CONFLICT(account,project,email) DO UPDATE SET company=excluded.company,
           offer=excluded.offer,draft=excluded.draft,stage=excluded.stage,updated=excluded.updated,
           followUp=excluded.followUp,source=excluded.source,notes=excluded.notes,campaign=excluded.campaign,
           contactName=excluded.contactName,openingAr=excluded.openingAr,openingEn=excluded.openingEn,offerOrigin=excluded.offerOrigin,
-          draftEn=excluded.draftEn,draftLang=excluded.draftLang`)
+          draftEn=excluded.draftEn,draftLang=excluded.draftLang,draftPurpose=excluded.draftPurpose`)
           .run(v2Account,id,email,text(body.company,120,'Company'),text(body.offer,500,'Offer'),
             text(body.draft,4000,'Draft',0),body.stage,Date.now(),followUp,source,notes,campaign,
             text(body.contactName??'',100,'Contact name',0),text(body.openingAr??'',400,'Arabic opening',0),
-            text(body.openingEn??'',400,'English opening',0),origin,text(body.draftEn??'',4000,'English draft',0),body.draftLang??'');
+            text(body.openingEn??'',400,'English opening',0),origin,text(body.draftEn??'',4000,'English draft',0),body.draftLang??'',purpose);
         if(!previous || previous.stage!==body.stage || previous.followUp!==followUp || previous.campaign!==campaign){
           workspace.db.prepare(`INSERT INTO studio_lead_history(account,project,email,stage,followUp,campaign,recorded)
             VALUES(?,?,?,?,?,?,?)`).run(v2Account,id,email,body.stage,followUp,campaign,Date.now());
         }
       });
     }
-    const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage,followUp,source,notes,campaign,contactName,openingAr,openingEn,offerOrigin,draftEn,draftLang FROM studio_leads
+    const leads = workspace.db.prepare(`SELECT email,company,offer,draft,stage,followUp,source,notes,campaign,contactName,openingAr,openingEn,offerOrigin,draftEn,draftLang,COALESCE(NULLIF(draftPurpose,''),'intro') AS draftPurpose FROM studio_leads
       WHERE account=? AND project=? ORDER BY updated DESC,email`).all(v2Account,id);
     return json(res,200,{ok:true,leads});
   }
