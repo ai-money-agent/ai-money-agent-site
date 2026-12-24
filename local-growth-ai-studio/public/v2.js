@@ -1569,6 +1569,89 @@ assessButton.onclick=async()=>{
 };
 
 const leadsPanel=document.querySelector('[data-view-panel="leads"]');
+// Competitor research stays separate from saved lead records.
+const topicField=assessmentField('المنتج أو الخدمة للبحث العام','Public product or service search',120);
+const regionField=assessmentField('السوق المستهدف، مثلاً لبنان','Target market, e.g. Lebanon',80);
+const findOffers=assessmentLabel('button','ابحث عن عروض المنافسين','Find competing offers');
+findOffers.type='button';
+const sourceList=document.createElement('div');
+sourceList.setAttribute('role','status');
+sourceList.style.overflowWrap='anywhere';
+assessmentPanel.append(sourceList);
+const difference=assessmentField('ميزة مؤكدة في عرضك بعد المقارنة','Verified advantage of your offer after comparison',220);
+const draftAd=assessmentLabel('button','أنشئ مسودة إعلان محلياً','Prepare a local ad draft');
+draftAd.type='button';
+const adCopy=assessmentField('مسودة مؤقتة قابلة للتعديل والنسخ','Temporary draft to edit and copy',1600);
+let searchVersion=0;
+function clearResearch(){
+  searchVersion++;
+  sourceList.replaceChildren();
+  sourceList.textContent='';
+}
+for(const input of [topicField,regionField,leadFields.company])input.addEventListener('input',clearResearch);
+leadForm.addEventListener('reset',clearResearch);
+findOffers.onclick=async()=>{
+  const projectId=leadProject,productName=topicField.value.trim(),country=regionField.value.trim();
+  if(!projectId||projectId!==state.activeProjectId||findOffers.disabled)return;
+  clearResearch();
+  const version=searchVersion;
+  const current=()=>version===searchVersion&&projectId===leadProject&&projectId===state.activeProjectId;
+  const status=(ar,en)=>{sourceList.textContent=leadText(ar,en);};
+  if(productName.length<2||country.length<2)return status('حدّد المنتج والسوق.','Specify a product and market.');
+  if(!state.health?.marketSearchAvailable)return status('البحث غير مفعّل. يمكنك إدخال العرض يدوياً.','Search disabled. Enter the competing offer manually.');
+  if(!confirm(leadText('بحث خارجي قد يكلّف رسوماً. ستُحفظ النتائج في المشروع. متابعة؟','External search may cost money. Results will be saved in this project. Continue?')+'\n'+productName+' · '+country))return;
+  findOffers.disabled=true;
+  status('جارٍ البحث…','Searching…');
+  try{
+    const {search}=await api('/api/v2/research/market',{method:'POST',body:JSON.stringify({
+      projectId,productName,country,marketScope:'local',businessType:'service'
+    })});
+    if(!current())return;
+    const seen=new Set();
+    status('راجع الأسعار والشروط في المصدر قبل استخدام المقتطف.','Verify prices and terms at the source before using a snippet.');
+    for(const item of search?.sources||[]){
+      if(!URL.canParse(item?.url))continue;
+      const url=new URL(item.url);
+      if(url.protocol!=='https:'||url.username||url.password||seen.has(url.href))continue;
+      seen.add(url.href);
+      const article=document.createElement('article'),link=document.createElement('a');
+      link.href=url.href;link.rel='noopener noreferrer';link.target='_blank';
+      link.textContent=url.hostname+' · '+(item.title||'');
+      article.append(link);
+      const excerpt=String(item.excerpt||'').trim();
+      if(excerpt){
+        const text=document.createElement('p'),use=document.createElement('button');
+        text.textContent=excerpt;
+        use.type='button';
+        use.textContent=leadText('استخدم المقتطف للمقارنة','Use snippet for comparison');
+        use.onclick=()=>{
+          if(!current())return;
+          if(rivalField.value.trim()&&!confirm(leadText('استبدال العرض السابق؟','Replace existing alternative?')))return;
+          rivalField.value=(url.hostname+' — '+excerpt).slice(0,500);
+          invalidateAssessment();
+          rivalField.focus();
+        };
+        article.append(text,use);
+      }
+      sourceList.append(article);
+    }
+    if(!seen.size)status('لم نجد مصادر مناسبة.','No suitable sources found.');
+  }catch{
+    if(current())status('تعذّر البحث. أدخل عرض المنافس يدوياً.','Search failed. Enter the alternative manually.');
+  }finally{findOffers.disabled=false;}
+};
+draftAd.onclick=()=>{
+  const offer=leadFields.offer.value.trim(),benefit=difference.value.trim();
+  if(!offer||!benefit){
+    (offer?difference:leadFields.offer).focus();
+    return;
+  }
+  if(adCopy.value.trim()&&!confirm(leadText('استبدال المسودة الحالية؟','Replace the current draft?')))return;
+  adCopy.value=[offer,benefit,leadText('راسلنا لمعرفة التفاصيل.','Message us for details.')].join('\n\n');
+  adCopy.focus();
+  adCopy.select();
+};
+for(const node of [topicField.parentElement,regionField.parentElement,findOffers,sourceList])assessmentPanel.insertBefore(node,rivalField.parentElement);
 const translatedLabels=Array.from(leadsPanel.querySelectorAll('[data-en]'),el=>({
   node:el.firstChild,original:el.firstChild.textContent,english:el.dataset.en
 }));
@@ -1576,6 +1659,7 @@ function setLeadLanguage(english){
   const result=$('leadResult');
   const key=Object.keys(leadMessages).find(k=>leadMessage(k)===result.textContent);
   invalidateAssessment();
+  clearResearch();
   leadEnglish=english;
   if(key)result.textContent=leadMessage(key);
   checkDraft();
