@@ -1700,7 +1700,7 @@ function mountInk(anchor) {
   box.className='card ink'; box.dir='rtl';
   box.innerHTML=`<header><strong>شريكي العبقري · سبورة الريلز</strong><b>9:16</b></header>
   <div class="ink-grid"><canvas width="720" height="1280" aria-label="معاينة المشهد"></canvas>
-  <div><p>كل سطر مشهد مستقل. عدّل النص ثم شغّل المعاينة أو نزّل فيديو صامتاً.</p>
+  <div><p>كل سطر مشهد مستقل. عدّل النص ثم شغّل المعاينة أو أضف تعليقك الصوتي وصدّر الفيديو.</p>
   <button type="button" data-import>استيراد مشاهد الريل</button>
   <textarea dir="auto" aria-label="نصوص المشاهد" rows="5" placeholder="اكتب فكرتك هنا"></textarea>
   <div class="ink-actions"><button type="button" data-write>حفظ المشروع</button><button type="button" data-read>فتح مشروع</button></div>
@@ -1709,6 +1709,9 @@ function mountInk(anchor) {
   <label>الرسم<select><option>تلقائي</option><option>فكرة</option><option>منتج</option><option>نمو</option><option>إنجاز</option><option>تواصل</option><option>عرض</option><option>توصيل</option></select></label>
   <label>مدة المشهد بالثواني<select><option>3</option><option>4</option><option>5</option><option>2</option></select></label>
   <label>لون القلم<input type="color" value="#087c70"></label>
+  <div class="ink-actions"><button type="button" data-voice>إضافة تسجيل صوتي</button><button type="button" data-remove hidden>حذف الصوت</button></div>
+  <div data-note style="overflow-wrap:anywhere;font-size:14px;color:#94eed2"></div>
+  <div hidden data-level><label>مستوى الصوت<input type="range" min="0" max="100" value="90"></label></div>
   <div class="ink-actions"><button type="button" data-play>تشغيل</button><button type="button" data-save>تصدير WebM</button></div>
   <output aria-live="polite"></output><a hidden download="studio-reel.webm">تنزيل الفيديو ↓</a></div></div>`;
   anchor.after(box);
@@ -1789,7 +1792,44 @@ function mountInk(anchor) {
     c.globalAlpha=1;c.fillStyle=color;
     c.fillRect(60,1170,600*(index+t)/Math.max(1,items.length),10);
   }
+  const choose=q('[data-voice]'),remove=q('[data-remove]'),note=q('[data-note]'),volume=q('[type=range]');
+  const voiceFile=document.createElement('input');
+  voiceFile.type='file';voiceFile.accept='audio/*';
+  let audio,voice,source,loading=false,revision=0;
+  function silence(){
+    if(source){source.stop();source.disconnect();source=null;}
+  }
+  function detach(){
+    revision++;voice=null;loading=false;voiceFile.value='';volume.value='90';
+    note.textContent='الصوت اختياري. ملف المشروع يحفظ المشاهد فقط.';
+    remove.hidden=q('[data-level]').hidden=true;
+    choose.textContent='إضافة تسجيل صوتي';
+    if(audio){audio.close().catch(()=>{});audio=null;}
+  }
+  choose.onclick=()=>{voiceFile.value='';voiceFile.click();};
+  remove.onclick=()=>{silence();detach();reset();};
+  volume.oninput=reset;
+  voiceFile.onchange=async()=>{
+    const f=voiceFile.files[0];
+    if(!f)return;
+    silence();detach();const op=revision;
+    loading=true;reset();remove.hidden=false;note.textContent='جارٍ تجهيز الصوت…';
+    try{
+      if(f.size>12*1024*1024)throw Error();
+      audio=new AudioContext();
+      const decoded=await audio.decodeAudioData(await f.arrayBuffer());
+      if(op!==revision)return;
+      voice=decoded;loading=false;q('[data-level]').hidden=false;
+      choose.textContent='تغيير التسجيل';
+      note.textContent=f.name+' · '+voice.duration.toFixed(1)+' ث · أعد اختيار الصوت عند فتح المشروع.';
+      reset();
+    }catch{
+      if(op!==revision)return;
+      detach();reset();note.textContent='تعذّر قراءة الصوت. جرّب ملف WAV أو MP3 حتى 12 ميغابايت.';
+    }
+  };
   function reset(){
+    silence();
     generation++;cancelAnimationFrame(frame);frame=0;
     if(record?.state==='recording')record.stop();
     record=null;
@@ -1800,16 +1840,34 @@ function mountInk(anchor) {
     write.disabled=play.disabled=invalid;save.disabled=invalid||!window.MediaRecorder||!canvas.captureStream;
     info.textContent=invalid?'أدخل من ١ إلى ١٢ مشهداً، بحد أقصى ٧٢ حرفاً للسطر.':items.length+' مشاهد · '+scenes.reduce((sum,x)=>sum+x.seconds,0)+' ثوانٍ';
     if(!invalid&&save.disabled)info.textContent+=' · التصدير غير مدعوم هنا';
+    if(loading)save.disabled=play.disabled=true;
+    if(voice&&!invalid){
+      const delta=voice.duration-scenes.reduce((n,x)=>n+x.seconds,0);
+      if(Math.abs(delta)>.1)info.textContent+=(delta>0?' · سيُقصّ من نهاية الصوت ':' · صمت في النهاية ')+Math.abs(delta).toFixed(1)+' ث';
+    }
     draw(items,current,1);return items;
   }
-  function run(exporting){
+  async function run(exporting){
     const items=reset(),id=generation;
     if(play.disabled)return;
+    let destination;
+    if(voice){
+      try{
+        await audio.resume();
+        if(id!==generation||document.hidden)return;
+        source=audio.createBufferSource();source.buffer=voice;
+        const gain=audio.createGain();gain.gain.value=Number(volume.value)/100;
+        source.connect(gain);
+        if(exporting){destination=audio.createMediaStreamDestination();gain.connect(destination);}
+        else gain.connect(audio.destination);
+      }catch{if(id===generation){reset();info.textContent='تعذّر تشغيل الصوت';}return;}
+    }
     if(exporting){
       const chunks=[];let stream;
       try{
         stream=canvas.captureStream(30);
-        const rec=new MediaRecorder(stream,{mimeType:'video/webm'});record=rec;
+        if(destination)stream.addTrack(destination.stream.getAudioTracks()[0]);
+        const rec=new MediaRecorder(stream,{mimeType:destination?'video/webm;codecs=vp8,opus':'video/webm'});record=rec;
         rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
         rec.onstop=()=>{
           stream.getTracks().forEach(t=>t.stop());
@@ -1820,18 +1878,20 @@ function mountInk(anchor) {
         };
         rec.onerror=()=>{if(id===generation){reset();info.textContent='تعذّر التسجيل';}};
         draw(items,0,0);rec.start();info.textContent='جارٍ التسجيل، أبقِ الصفحة مفتوحة';
-      }catch{stream?.getTracks().forEach(t=>t.stop());info.textContent='تعذّر التصدير في هذا المتصفح';return;}
+      }catch{silence();stream?.getTracks().forEach(t=>t.stop());info.textContent='تعذّر التصدير في هذا المتصفح';return;}
     }
+    const audioStart=source?audio.currentTime:0;
+    if(source)source.start();
     play.textContent='إيقاف';save.disabled=true;
     const start=performance.now();
     function tick(now){
-      let elapsed=Math.max(0,now-start)/1000,i=0;
+      let elapsed=source?audio.currentTime-audioStart:Math.max(0,now-start)/1000,i=0;
       while(i<scenes.length && elapsed>=scenes[i].seconds)elapsed-=scenes[i++].seconds;
       const pos=i===scenes.length?i:i+elapsed/scenes[i].seconds;
       if(pos>=items.length){
         draw(items,items.length-1,1);frame=0;play.textContent='تشغيل';
         save.disabled=!window.MediaRecorder||!canvas.captureStream;
-        if(exporting)record.stop();return;
+        if(exporting)record.stop();silence();return;
       }
       draw(items,Math.floor(pos),pos%1);frame=requestAnimationFrame(tick);
     }
@@ -1872,7 +1932,7 @@ function mountInk(anchor) {
         !list.every(x=>typeof x.title==='string'&&x.title.trim()&&!/[\r\n]/.test(x.title)&&Array.from(x.title).length<=72&&
           Number.isInteger(x.kind)&&x.kind>=0&&x.kind<=drawings.length&&[2,3,4,5].includes(x.seconds)&&typeof x.color==='string'&&/^#[a-f0-9]{6}$/i.test(x.color)))throw Error();
       if(input.value.trim()&&!confirm('استبدال المشاهد بالمشروع المحفوظ؟'))return;
-      scenes=list.map(({title,kind,color,seconds})=>({title:title.trim(),kind,color,seconds}));current=0;rebuild();
+      silence();detach();scenes=list.map(({title,kind,color,seconds})=>({title:title.trim(),kind,color,seconds}));current=0;rebuild();
     }catch{info.textContent='تعذّر فتح الملف. اختر ملف مشروع محفوظاً من السبورة.';}
   };
   play.onclick=()=>frame?reset():run(false);save.onclick=()=>run(true);
@@ -1881,11 +1941,11 @@ function mountInk(anchor) {
     const captions=Array.from(anchor.querySelectorAll('.scene small'),el=>el.textContent.trim());
     if(!captions.some(Boolean)){info.textContent='افتح ريلاً محفوظاً أولاً';return;}
     if(input.value.trim()&&!confirm('استبدال النص الحالي بمشاهد الريل؟'))return;
-    scenes=[];current=0;input.value=captions.join('\n');reset();
+    silence();detach();scenes=[];current=0;input.value=captions.join('\n');reset();
   };
   transfer.hidden=!anchor.id;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame)reset();});
-  reset();
-  return ()=>{input.value='';anchor.replaceChildren();reset();};
+  detach();reset();
+  return ()=>{silence();detach();input.value='';anchor.replaceChildren();reset();};
 }
 const clearInk=mountInk($('reelResult'));
