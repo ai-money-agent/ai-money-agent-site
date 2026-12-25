@@ -1703,20 +1703,53 @@ function mountInk(anchor) {
   <div><p>كل سطر مشهد مستقل. عدّل النص ثم شغّل المعاينة أو نزّل فيديو صامتاً.</p>
   <button type="button" data-import>استيراد مشاهد الريل</button>
   <textarea dir="auto" aria-label="نصوص المشاهد" rows="5" placeholder="اكتب فكرتك هنا"></textarea>
-  <label>الرسم<select><option>فكرة</option><option>منتج</option><option>نمو</option><option>إنجاز</option></select></label>
-  <label>ثوانٍ لكل مشهد<select><option>3</option><option>4</option><option>5</option><option>2</option></select></label>
+  <div class="ink-actions"><button type="button" data-write>حفظ المشروع</button><button type="button" data-read>فتح مشروع</button></div>
+  <label>المشهد<select data-index></select></label>
+  <div class="ink-actions"><button type="button" data-up>↑ تقديم</button><button type="button" data-down>↓ تأخير</button></div>
+  <label>الرسم<select><option>تلقائي</option><option>فكرة</option><option>منتج</option><option>نمو</option><option>إنجاز</option><option>تواصل</option><option>عرض</option><option>توصيل</option></select></label>
+  <label>مدة المشهد بالثواني<select><option>3</option><option>4</option><option>5</option><option>2</option></select></label>
   <label>لون القلم<input type="color" value="#087c70"></label>
   <div class="ink-actions"><button type="button" data-play>تشغيل</button><button type="button" data-save>تصدير WebM</button></div>
   <output aria-live="polite"></output><a hidden download="studio-reel.webm">تنزيل الفيديو ↓</a></div></div>`;
   anchor.after(box);
   const q=s=>box.querySelector(s), canvas=q('canvas'), ctx=canvas.getContext('2d');
-  const input=q('textarea'), [art,duration]=box.querySelectorAll('select'), pen=q('input');
+  const input=q('textarea'), [picker,art,duration]=box.querySelectorAll('select'), pen=q('input');
   const play=q('[data-play]'), save=q('[data-save]'), info=q('output'), link=q('a');
+  const up=q('[data-up]'),down=q('[data-down]'),write=q('[data-write]');
+  const fresh=()=>({kind:0,seconds:3,color:'#087c70'});
+  let scenes=[],current=0;
+  function sync(){
+    const titles=input.value.split('\n').map(x=>x.trim()).filter(Boolean);
+    let start=0,end=0;
+    while(start<titles.length&&titles[start]===scenes[start]?.title)start++;
+    const limit=Math.min(titles.length,scenes.length)-start;
+    while(end<limit&&titles[titles.length-end-1]===scenes[scenes.length-end-1].title)end++;
+    scenes=titles.map((title,i)=>{
+      const idx=i>=titles.length-end?i+scenes.length-titles.length:i;
+      return {...(i<start||i>=titles.length-end||i<scenes.length-end?scenes[idx]:fresh()),title};
+    });
+    current=Math.max(0,Math.min(current,scenes.length-1));
+    picker.options.length=0;
+    scenes.slice(0,12).forEach((x,i)=>picker.add(new Option((i+1)+' · '+x.title.slice(0,24),i)));
+    picker.selectedIndex=current;
+    const active=scenes[current]||fresh();
+    art.selectedIndex=active.kind;duration.value=String(active.seconds);pen.value=active.color;
+    up.disabled=!current;down.disabled=current>=scenes.length-1;
+  }
+  function illustration(x){
+    if(x.kind)return x.kind-1;
+    const patterns=[/فكر|حلول|idea/i,/منتج|علبة|product/i,/نمو|مبيع|ربح|growth/i,/نجاح|إنجاز|جاهز|done/i,/تواصل|اتصل|واتس|راسل|contact|call/i,/عرض|خصم|حسم|سعر|offer|sale|%/i,/توصيل|شحن|تسليم|deliver|shipping/i];
+    const i=patterns.findIndex(re=>re.test(x.title));
+    return i<0?0:i;
+  }
   const drawings=[
     ['M300 482 C300 421 241 418 241 325 C241 167 479 167 479 325 C479 418 420 421 420 482 Z','M316 509 H404 M331 537 H389','M360 478 V361 L321 323 M360 361 L399 323','M360 154 V120 M193 204 L162 173 M527 204 L558 173 M191 335 H147 M529 335 H573'],
     ['M360 182 L540 267 V468 L360 555 L180 468 V267 Z','M180 267 L360 355 L540 267 M360 355 V555','M265 227 L448 312 V391 L484 374 V295 L300 210'],
     ['M170 190 V535 H562','M230 477 V416 H278 V477 Z M336 477 V353 H384 V477 Z M442 477 V292 H490 V477 Z','M211 354 L330 239 L391 275 L531 134 M460 134 H531 V205'],
-    ['M535 353 A175 175 0 1 1 360 178 Q413 178 448 201','M267 342 L347 422 L543 201']
+    ['M535 353 A175 175 0 1 1 360 178 Q413 178 448 201','M267 342 L347 422 L543 201'],
+    ['M180 186 H540 Q570 186 570 216 V430 Q570 460 540 460 H325 L218 540 V460 H180 Q150 460 150 430 V216 Q150 186 180 186Z','M233 292 H487 M233 360 H400'],
+    ['M170 330 L350 150 H540 V340 L360 520 Z','M450 228 a24 24 0 1 0 48 0 a24 24 0 1 0 -48 0','M290 355 L367 432 M332 313 L409 390'],
+    ['M182 469 H120 V211 H410 V469 H268 M410 287 H509 L600 390 V469 H556 M470 469 H410','M182 469 a43 43 0 1 0 86 0 a43 43 0 1 0 -86 0 M470 469 a43 43 0 1 0 86 0 a43 43 0 1 0 -86 0','M186 331 H340 M287 278 L340 331 L287 384']
   ];
   const shapes=drawings.map(group=>group.map(d=>{
     const path=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -1733,13 +1766,13 @@ function mountInk(anchor) {
     return [...result,row];
   }
   function draw(items,index,t){
-    const c=ctx,color=pen.value;
+    const c=ctx,color=scenes[index]?.color||pen.value;
     c.fillStyle='#fffaf0';c.fillRect(0,0,720,1280);
     c.fillStyle='#ebe6db';
     for(let x=24;x<720;x+=32)for(let y=24;y<1280;y+=32)c.fillRect(x,y,3,3);
     c.fillStyle=color;c.font='bold 25px monospace';c.textAlign='left';c.direction='ltr';
     c.fillText(String(index+1).padStart(2,'0')+'   /   '+String(items.length).padStart(2,'0'),58,85);
-    const group=shapes[(art.selectedIndex+index)%4];
+    const group=shapes[illustration(scenes[index]||{title:""})];
     c.lineWidth=14;c.lineCap='round';c.lineJoin='round';
     group.forEach(([path,len],i)=>{
       const part=Math.min(1,Math.max(0,t*2*group.length-i));
@@ -1762,15 +1795,15 @@ function mountInk(anchor) {
     record=null;
     if(url)URL.revokeObjectURL(url);
     url='';link.hidden=true;link.removeAttribute('href');play.textContent='تشغيل';
-    const items=input.value.split('\n').map(s=>s.trim()).filter(Boolean);
+    sync();const items=scenes.map(x=>x.title);
     const invalid=!items.length||items.length>12||items.some(s=>Array.from(s).length>72);
-    play.disabled=invalid;save.disabled=invalid||!window.MediaRecorder||!canvas.captureStream;
-    info.textContent=invalid?'أدخل من ١ إلى ١٢ مشهداً، بحد أقصى ٧٢ حرفاً للسطر.':items.length+' مشاهد · '+items.length*Number(duration.value)+' ثوانٍ';
+    write.disabled=play.disabled=invalid;save.disabled=invalid||!window.MediaRecorder||!canvas.captureStream;
+    info.textContent=invalid?'أدخل من ١ إلى ١٢ مشهداً، بحد أقصى ٧٢ حرفاً للسطر.':items.length+' مشاهد · '+scenes.reduce((sum,x)=>sum+x.seconds,0)+' ثوانٍ';
     if(!invalid&&save.disabled)info.textContent+=' · التصدير غير مدعوم هنا';
-    draw(items,0,1);return items;
+    draw(items,current,1);return items;
   }
   function run(exporting){
-    const items=reset(),id=generation,ms=Number(duration.value)*1000;
+    const items=reset(),id=generation;
     if(play.disabled)return;
     if(exporting){
       const chunks=[];let stream;
@@ -1792,7 +1825,9 @@ function mountInk(anchor) {
     play.textContent='إيقاف';save.disabled=true;
     const start=performance.now();
     function tick(now){
-      const pos=Math.max(0,now-start)/ms;
+      let elapsed=Math.max(0,now-start)/1000,i=0;
+      while(i<scenes.length && elapsed>=scenes[i].seconds)elapsed-=scenes[i++].seconds;
+      const pos=i===scenes.length?i:i+elapsed/scenes[i].seconds;
       if(pos>=items.length){
         draw(items,items.length-1,1);frame=0;play.textContent='تشغيل';
         save.disabled=!window.MediaRecorder||!canvas.captureStream;
@@ -1802,14 +1837,51 @@ function mountInk(anchor) {
     }
     frame=requestAnimationFrame(tick);
   }
-  box.oninput=reset;
+  input.oninput=reset;
+  picker.onchange=()=>{current=picker.selectedIndex;reset();};
+  for(const control of [art,duration,pen])control.oninput=()=>{
+    if(scenes[current])Object.assign(scenes[current],{kind:art.selectedIndex,seconds:Number(duration.value),color:pen.value});
+    reset();
+  };
+  function rebuild(){
+    input.value=scenes.map(x=>x.title).join('\n');reset();
+  }
+  function move(delta){
+    const j=current+delta;
+    if(!scenes[j])return;
+    [scenes[current],scenes[j]]=[scenes[j],scenes[current]];current=j;rebuild();
+  }
+  up.onclick=()=>move(-1);down.onclick=()=>move(1);
+  write.onclick=()=>{
+    const a=document.createElement('a');
+    a.download='genius-scenes.json';
+    a.href=URL.createObjectURL(new Blob([JSON.stringify({version:1,scenes})],{type:'application/json'}));
+    a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000);
+  };
+  const file=document.createElement('input');file.type='file';file.accept='.json,application/json';
+  q('[data-read]').onclick=()=>{file.value='';file.click();};
+  file.onchange=async()=>{
+    const f=file.files[0],id=generation;
+    if(!f)return;
+    try{
+      if(f.size>32768)throw Error();
+      const data=JSON.parse(await f.text());
+      if(id!==generation)return;
+      const list=data.scenes;
+      if(data.version!==1||!Array.isArray(list)||!list.length||list.length>12||
+        !list.every(x=>typeof x.title==='string'&&x.title.trim()&&!/[\r\n]/.test(x.title)&&Array.from(x.title).length<=72&&
+          Number.isInteger(x.kind)&&x.kind>=0&&x.kind<=drawings.length&&[2,3,4,5].includes(x.seconds)&&typeof x.color==='string'&&/^#[a-f0-9]{6}$/i.test(x.color)))throw Error();
+      if(input.value.trim()&&!confirm('استبدال المشاهد بالمشروع المحفوظ؟'))return;
+      scenes=list.map(({title,kind,color,seconds})=>({title:title.trim(),kind,color,seconds}));current=0;rebuild();
+    }catch{info.textContent='تعذّر فتح الملف. اختر ملف مشروع محفوظاً من السبورة.';}
+  };
   play.onclick=()=>frame?reset():run(false);save.onclick=()=>run(true);
   const transfer=q('[data-import]');
   transfer.onclick=()=>{
     const captions=Array.from(anchor.querySelectorAll('.scene small'),el=>el.textContent.trim());
     if(!captions.some(Boolean)){info.textContent='افتح ريلاً محفوظاً أولاً';return;}
     if(input.value.trim()&&!confirm('استبدال النص الحالي بمشاهد الريل؟'))return;
-    input.value=captions.join('\n');reset();
+    scenes=[];current=0;input.value=captions.join('\n');reset();
   };
   transfer.hidden=!anchor.id;
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&frame)reset();});
